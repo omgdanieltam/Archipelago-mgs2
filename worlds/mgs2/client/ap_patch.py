@@ -1,5 +1,5 @@
 """
-POC patcher: turn every Tanker and Plant world pickup into an AP marker.
+Patcher: turn every Tanker and Plant world pickup into an AP marker.
 
 For each spawn in spawn_fields.json, the stage script's spawn call
 

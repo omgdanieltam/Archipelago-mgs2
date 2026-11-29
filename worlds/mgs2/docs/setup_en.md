@@ -57,16 +57,26 @@ Connecting and starting the game can happen in either order.
 
 ### While playing
 
-- **Pickups:** every item spot in the game is an Archipelago pickup. While the client is
-  connected, picking one up says **ARCHIPELAGO ITEM**. If it says **RAZOR**, the client isn't
-  connected (or isn't running): the pickup isn't lost, it's sent as soon as you reconnect.
+- **Play both chapters side by side.** The randomizer expects you to play the Tanker and the Plant
+  at the same time, switching between them as items come in, rather than one after the other. Keep
+  each chapter in its own save. Each save only gets its own chapter's items, and the client gives
+  them to whichever chapter you're playing.
+- **Pickups all say ARCHIPELAGO ITEM.** Every item spot in the game is an Archipelago pickup, and
+  while the client is connected each one says **ARCHIPELAGO ITEM**, even when the item is your own.
+  For now, check the client window to see what you were given.
+- **RAZOR means you're disconnected.** If a pickup says **RAZOR**, the client isn't connected (or
+  isn't running). The pickup isn't lost: it's sent as soon as you reconnect.
 - **Your items:** items found in your own world are given to you right away, even while
   disconnected. Items from other players arrive while connected.
-- **Tanker and Plant are separate saves.** Each one gets the items for its own chapter. Starting a
-  new game of either chapter gives you every item for that chapter received so far.
+- **Ammo before the gun:** if you receive ammo for a weapon you don't have yet, the client holds on
+  to it. When you get the weapon, you're given all the ammo collected for it so far.
+- **Restarting a chapter:** you may sometimes need to start a chapter over, for example after a
+  sequence skip in the story or if you lock yourself out of items. That's safe: a new game in an
+  existing room automatically gives you back every item that chapter has received, so you don't
+  start from scratch.
 - **Supplies:** some items the game hands out itself (boss-fight supplies, enemy drops, the
   Arsenal returning your gear) aren't checks. The client says so when you pick one up.
-- **Goal:** finish both the Tanker and the Plant, in any order.
+- **Goal:** finish both the Tanker and the Plant.
 
 ### Webhost Room
 
@@ -103,6 +113,8 @@ Archipelago game. Keep Archipelago saves in separate save slots from normal play
 
 ## Troubleshooting
 
+- **Mods**: the randomizer hasn't been tested with any other MGS2 mods. If something goes wrong,
+  try without them first.
 - **"Couldn't find MGS2 through Steam"**: give the folder, `/patch <folder>`.
 - **"MGS2 isn't patched for Archipelago"**: close the game, run `/patch`, start it again.
 - **The client can't attach to the game**: start the Archipelago Launcher as administrator.

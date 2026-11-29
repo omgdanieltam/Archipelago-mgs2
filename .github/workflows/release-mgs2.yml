@@ -62,11 +62,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The notes are written by hand after the release is published; the body only
-          # ends with links to the docs as of this release's tag.
-          docs="https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/worlds/mgs2/docs"
-          body=$'\n\n---\n'"**Setup guide:** ${docs}/setup_en.md"$'\n'"**Game info:** ${docs}/en_Metal_Gear_Solid_2_Sons_of_Liberty.md"
+          # The body is the heading, the client disclaimer and the docs links; the patch notes
+          # are added by hand between the two --- lines after the release is published. The docs links
+          # point at the branch this workflow ran on.
+          docs="https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/worlds/mgs2/docs"
+          cat > release_body.md <<EOF
+          ## Metal Gear Solid 2: Sons of Liberty Archipelago v${VERSION}
+
+          > **Heads up:** the client was vibe-coded (written with heavy AI assistance). It's been
+          > playtested, but expect rough edges, and please report anything odd with your client log.
+
+          ---
+
+          ---
+          **Setup guide:** [setup_en.md](${docs}/setup_en.md)
+          **Game info:** [en_Metal_Gear_Solid_2_Sons_of_Liberty.md](${docs}/en_Metal_Gear_Solid_2_Sons_of_Liberty.md)
+          EOF
           gh release create "$TAG" dist/mgs2.apworld tools/ci_players/MGS2.yaml \
             --target "$GITHUB_SHA" \
-            --title "MGS2 apworld $VERSION" \
-            --notes "$body"
+            --title "v$VERSION" \
+            --notes-file release_body.md

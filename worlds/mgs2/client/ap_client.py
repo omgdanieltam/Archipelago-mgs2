@@ -1,7 +1,6 @@
 """
-POC Archipelago client for MGS2 (Normal). Not hardened -- it's for proving the
-whole loop works in game. ap_patch.py turns Tanker and Plant pickups into
-markers and both chapters' rewards into flags.
+Archipelago client for MGS2 (Normal). ap_patch.py turns Tanker and Plant
+pickups into markers and both chapters' rewards into flags.
 
 Lives in worlds/mgs2/client of the Archipelago checkout. Needs the game
 patched with `python ap_patch.py --apply` (markers, empty start kit, Olga flag),
@@ -872,6 +871,12 @@ class MGS2Context(CommonContext):
             rows.append(f"  {location:62} {mark} {item}  ({owner})")
         file_only(f"=== Spoiler: {len(rows)} locations in this world (* = progression) ===\n" + "\n".join(rows))
 
+    @property
+    def room_seed_name(self) -> str | None:
+        """The seed name the server reported in RoomInfo. Newer CommonClient keeps it in
+        server_seed_name; released Archipelago (0.6.7) only sets seed_name."""
+        return getattr(self, "server_seed_name", None) or self.seed_name
+
     def on_package(self, cmd: str, args: dict):
         if cmd == "LocationInfo" and self.spoiler_pending:
             self.spoiler_pending = False
@@ -919,7 +924,7 @@ class MGS2Context(CommonContext):
                              if m["location"] in self.location_id}
         self._local_grants = None                  # reloaded for this seed's fingerprint on first use
 
-        seed = f"{self.server_seed_name}|{self.team}|{self.slot}"
+        seed = f"{self.room_seed_name}|{self.team}|{self.slot}"
         self.fingerprint = (zlib.crc32(seed.encode()) & 0xFFFFFFFF) or 1
         logger.info(f"MGS2 ready: {len(self.location_id)} locations mapped, {len(self.local_items)} hold your "
                     f"own items, fingerprint {self.fingerprint:#010x}")
@@ -927,7 +932,7 @@ class MGS2Context(CommonContext):
         self.ready = True
 
         # Seed info and spoiler, to the log file only (kept while the game is being tested).
-        file_only(f"Seed info: seed {self.server_seed_name}, slot {self.username!r} (#{self.slot}), "
+        file_only(f"Seed info: seed {self.room_seed_name}, slot {self.username!r} (#{self.slot}), "
                   f"team {self.team}, fingerprint {self.fingerprint:#010x}, apworld {version}, "
                   f"{len(self.server_locations)} locations, {len(self.local_items)} hold own items")
         if self.spoiler_logged_for != seed:
@@ -943,7 +948,7 @@ class MGS2Context(CommonContext):
 
     def make_gui(self):
         ui = super().make_gui()
-        ui.base_title = "MGS2 Client (POC)"
+        ui.base_title = "MGS2 Client"
         return ui
 
 

@@ -25,8 +25,12 @@ Stinger for Harrier, and keycard levels for locked doors.
 
 ## What is the goal?
 
-Finish **both** chapters, in any order: the Tanker (after photographing Metal Gear RAY) and the
-Plant (after the final battle).
+Finish **both** chapters: the Tanker (after photographing Metal Gear RAY) and the Plant (after the
+final battle).
+
+The randomizer expects you to play the two chapters side by side, in separate saves, switching
+between them as items arrive, rather than finishing one before starting the other. Items for
+either chapter can turn up anywhere in the multiworld, including in the other chapter.
 
 ## What items and locations get shuffled?
 
@@ -58,8 +62,9 @@ theirs.
 ## What does another world's item look like in MGS2?
 
 Every Archipelago pickup in the game keeps its usual look, and while the client is connected,
-picking it up shows **ARCHIPELAGO ITEM**, whether it's yours or another player's. If it shows
-**RAZOR**, the client isn't connected: the pickup still counts and is sent when you reconnect.
+picking it up shows **ARCHIPELAGO ITEM**, whether it's yours or another player's. For now, the
+client window is where you see what you actually got. If a pickup shows **RAZOR**, the client isn't
+connected: the pickup still counts and is sent when you reconnect.
 
 ## When the player receives an item, what happens?
 
@@ -68,12 +73,17 @@ pick them up, even while disconnected. Some details:
 
 - The Tanker and the Plant are separate saves, and each one only receives its own chapter's
   items. The other chapter's items wait for that save.
-- Ammo for a gun you don't have yet is kept and added when you get the gun.
+- Ammo for a gun you don't have yet is held. When you get the gun, you're given all the ammo
+  collected for it so far.
 - During Arsenal Gear, while your gear is taken from you, received items wait until you get it
   back.
-- Starting a new game of either chapter gives you every item for that chapter received so far.
+- Starting a new game of either chapter in an existing room gives you every item for that chapter
+  received so far, so restarting doesn't set you back.
 
 ## Known limitations
 
 - Only **Normal** difficulty is supported (the logic assumes it).
 - Only the **PC Master Collection** release (Steam, Windows).
+- You may sometimes need to restart a chapter, for example after a sequence skip in the story or
+  if you lock yourself out of items. Your received items are given back when you do.
+- Not tested with any other MGS2 mods.

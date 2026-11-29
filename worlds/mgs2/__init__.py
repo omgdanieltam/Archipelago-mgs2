@@ -16,5 +16,5 @@ components.append(Component(
     component_type=Type.CLIENT,
     game_name=Config.GAME,
     supports_uri=True,
-    description="Connect Metal Gear Solid 2 (Master Collection) to Archipelago. /patch patches the game.",
+    description="Connect Metal Gear Solid 2 (Master Collection) to Archipelago.",
 ))
