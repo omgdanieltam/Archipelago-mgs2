@@ -64,8 +64,9 @@ jobs:
         run: |
           # The body is the heading, the client disclaimer and the docs links; the patch notes
           # are added by hand between the two --- lines after the release is published. The docs links
-          # point at the branch this workflow ran on.
-          docs="https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/worlds/mgs2/docs"
+          # point at this release's tag (created on $GITHUB_SHA), so older releases keep the docs
+          # as they were when released, even after the docs change on the branch.
+          docs="https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/worlds/mgs2/docs"
           cat > release_body.md <<EOF
           ## Metal Gear Solid 2: Sons of Liberty Archipelago v${VERSION}
 
