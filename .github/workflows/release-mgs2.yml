@@ -70,7 +70,7 @@ jobs:
           cat > release_body.md <<EOF
           ## Metal Gear Solid 2: Sons of Liberty Archipelago v${VERSION}
 
-          > **Heads up:** while the AP world was written by myself, the AP client was vibe-coded (written with heavy AI assistance). It's been
+          > **Heads up:** while the AP world was written by myself without AI assistance, the AP client was vibe-coded (written with heavy AI assistance). It's been
           > playtested, but expect rough edges, and please report anything odd with your client log.
 
           ---
