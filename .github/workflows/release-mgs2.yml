@@ -87,8 +87,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The body is the heading, the client disclaimer and the docs links; the patch notes
-          # are added by hand between the two --- lines after the release is published. The docs links
+          # The body is the heading, the client disclaimer, the MGSHDFix notice and the docs
+          # links; the patch notes
+          # are added by hand between the two *** lines after the release is published (not ---: a
+          # --- right under the notes' last line turns that line into a heading). The docs links
           # point at this release's tag (created on $GITHUB_SHA), so older releases keep the docs
           # as they were when released, even after the docs change on the branch.
           docs="https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/worlds/mgs2/docs"
@@ -98,9 +100,13 @@ jobs:
           > **Heads up:** while the AP world was written by myself without AI assistance, the AP client was vibe-coded (written with heavy AI assistance). It's been
           > playtested, but expect rough edges, and please report anything odd with your client log.
 
-          ---
+          > **Requires MGSHDFix.** Install [MGSHDFix](https://github.com/ShizCalev/MGSHDFix/releases) in your MGS2 folder
+          > first: it loads the Archipelago plugin (MGS2Archipelago.asi, attached below), so nothing works without it,
+          > and /patch refuses to run until it's installed.
 
-          ---
+          ***
+
+          ***
           **Setup guide:** [setup_en.md](${docs}/setup_en.md)
           **Game info:** [en_Metal_Gear_Solid_2_Sons_of_Liberty.md](${docs}/en_Metal_Gear_Solid_2_Sons_of_Liberty.md)
           EOF

@@ -1101,7 +1101,6 @@ def report_game_items(frame: Frame, before: dict[str, int], after: dict[str, int
 async def game_loop(ctx: MGS2Context) -> None:
     game = ctx.game_mem
     last_stage = None
-    last_story = None                   # TEMP (Vamp reward test, 2026-12-03): log story changes
     stable_since = 0.0
     flag_state: dict[str, bool] = {}    # manifest location -> its flag last tick (None before the first read)
     flag_value: dict[str, int] = {}     # manifest location -> its raw flag byte last tick
@@ -1164,10 +1163,6 @@ async def game_loop(ctx: MGS2Context) -> None:
                 loaded_save, caught_up = True, 0        # from the title screen (or the client just started)
             detail(f"[stage {frame.stage}] story {frame.story}")
             last_stage, stable_since = frame.stage, now
-        if (frame.story, frame.plant_story) != last_story:
-            # TEMP (Vamp reward test): when does the story move around the Vamp fight?
-            logger.info(f"STORY {frame.stage}: story {frame.story}, plant story {frame.plant_story:#x}")
-            last_story = (frame.story, frame.plant_story)
         gameplay = frame.chapter is not None
         stable = gameplay and now - stable_since >= STABLE_SECONDS
         # Boss/event flags are written only when the event happens (not as an area loads), so
