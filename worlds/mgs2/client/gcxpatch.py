@@ -38,6 +38,27 @@ import struct
 # ---------------------------------------------------------------- file format
 
 
+def script_end(raw: bytes) -> int:
+    """Length of a script up to the end of main (everything but the trailing bytes),
+    from the header alone. The ASI plugin does the same walk (asi/src/scripts.cpp)."""
+    p = 8
+    while raw[p:p + 8] != bytes(8):
+        p += 8
+    strres = p + 8
+    size_at = strres + struct.unpack_from("<I", raw, strres)[0]
+    proc_size = struct.unpack_from("<I", raw, size_at)[0]
+    main_size_at = size_at + 4 + proc_size
+    main_size = struct.unpack_from("<I", raw, main_size_at)[0]
+    return main_size_at + 4 + main_size
+
+
+def script_crc(raw: bytes) -> int:
+    """CRC-32 (zlib) of the script up to the end of main: how the ASI plugin recognises a
+    stage script in memory, where it doesn't know the file's full length."""
+    import zlib
+    return zlib.crc32(raw[:script_end(raw)]) & 0xFFFFFFFF
+
+
 class Gcx:
     def __init__(self, raw: bytes):
         self.header = raw[:8]

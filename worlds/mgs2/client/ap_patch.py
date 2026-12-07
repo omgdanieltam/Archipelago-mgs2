@@ -60,6 +60,7 @@ Usage (from a checkout; players use the client's /patch and /unpatch instead):
 """
 
 import argparse
+import hashlib
 import json
 import os
 import pkgutil
@@ -75,6 +76,9 @@ except ImportError:                     # as a script from a checkout
 DEFAULT_INSTALL = r"C:\Program Files (x86)\Steam\steamapps\common\MGS2"
 GAME_EXE = "METAL GEAR SOLID2.exe"
 GCX_DIR = os.path.join("assets", "gcx", "eu", "_bp")
+# Where --plugin writes the patched scripts for the ASI plugin, which swaps them in as the
+# game loads each stage (the game's own files stay untouched).
+PLUGIN_GCX_DIR = os.path.join("plugins", "MGS2Archipelago", "gcx")
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FIELDS_JSON = os.path.join(ROOT, "spawn_fields.json")
 MANIFEST = os.path.join(ROOT, "ap_manifest.json")
@@ -93,6 +97,33 @@ def read_resource(name: str) -> bytes:
         return data
 
 
+# What the patched scripts are built from. index.txt records a hash of these, so the client
+# can tell when the installed scripts came from another version of the apworld (2026-12-06:
+# Phase 2 was tested with scripts from before it, and Olga's reward never came).
+PATCH_INPUTS = ("ap_patch.py", "gcxpatch.py", "spawn_fields.json")
+STAMP_PREFIX = "# built from "
+
+
+def patch_stamp() -> str:
+    """Hash of PATCH_INPUTS (line endings normalised, so a checkout and an .apworld agree)."""
+    digest = hashlib.sha256()
+    for name in PATCH_INPUTS:
+        digest.update(read_resource(name).replace(b"\r\n", b"\n"))
+    return digest.hexdigest()[:16]
+
+
+def installed_stamp(install: str) -> str | None:
+    """The stamp in the installed index.txt; None if it has none (built before stamps)."""
+    try:
+        with open(os.path.join(install, PLUGIN_GCX_DIR, "index.txt"), encoding="ascii", errors="replace") as f:
+            for line in f:
+                if line.startswith(STAMP_PREFIX):
+                    return line[len(STAMP_PREFIX):].strip()
+    except OSError:
+        pass
+    return None
+
+
 def find_install() -> str | None:
     """The MGS2 (Master Collection) folder: the default Steam path, or any Steam library."""
     candidates = [DEFAULT_INSTALL]
@@ -109,8 +140,96 @@ def find_install() -> str | None:
     return next((c for c in candidates if os.path.isfile(os.path.join(c, GAME_EXE))), None)
 
 
+PLUGIN_ASI = os.path.join("plugins", "MGS2Archipelago.asi")
+MGSHDFIX_ASI = os.path.join("plugins", "MGSHDFix.asi")
+ASI_LOADER = "winhttp.dll"          # Ultimate ASI Loader, as MGSHDFix installs it
+MGSHDFIX_SETTINGS = os.path.join("plugins", "MGSHDFix.settings")
+
+
+def enable_ending_skip(install: str) -> str:
+    """Turn on MGSHDFix's [Skips] Ending, so Start / Circle can skip the Plant's staff roll
+    (the proposal scene and the credits movie, which take no skip button in vanilla; both
+    chapters are required, so players sit through it). Only makes it skippable: it still
+    plays in full unless skipped (owner's decision, 2026-12-06). MGSHDFix does it with code
+    hooks (src/features/mgs2_ng_cutscene_skips.cpp), so we set its option rather than
+    patch a script. Everything else in the file is kept as it is. Returns a note for the
+    player."""
+    path = os.path.join(install, MGSHDFIX_SETTINGS)
+    if not os.path.isfile(path):
+        return ("MGSHDFix's settings file isn't there yet (start the game once with MGSHDFix, "
+                "then /patch again) - the Plant credits can't be skipped until then.")
+    with open(path, "rb") as f:
+        raw = f.read()
+    bom = raw.startswith(b"\xef\xbb\xbf")
+    text = raw[3:].decode("utf-8") if bom else raw.decode("utf-8")
+    newline = "\r\n" if "\r\n" in text else "\n"
+    lines = text.split(newline)
+    section = next((i for i, line in enumerate(lines) if line.strip().lower() == "[skips]"), None)
+    if section is None:
+        if lines and lines[-1] == "":
+            lines.pop()
+        lines += ["", "[Skips]", "Ending=1", ""]
+    else:
+        end = next((i for i in range(section + 1, len(lines)) if lines[i].strip().startswith("[")), len(lines))
+        key = next((i for i in range(section + 1, end)
+                    if lines[i].split("=", 1)[0].strip().lower() == "ending"), None)
+        if key is not None and lines[key].split("=", 1)[1].strip() == "1":
+            return "MGSHDFix's ending skip is on: press Start to skip the Plant credits."
+        if key is None:
+            lines.insert(section + 1, "Ending=1")
+        else:
+            lines[key] = lines[key].split("=", 1)[0] + "=1"
+    data = newline.join(lines).encode("utf-8")
+    with open(path, "wb") as f:
+        f.write((b"\xef\xbb\xbf" if bom else b"") + data)
+    return ("Turned on MGSHDFix's ending skip: press Start to skip the Plant credits (turn it off "
+            "in the MGSHDFix Config Tool, Skips).")
+
+
+def mgshdfix_installed(install: str) -> bool:
+    """MGSHDFix and the ASI loader it installs (which loads our plugin) are in place."""
+    return (os.path.isfile(os.path.join(install, ASI_LOADER))
+            and os.path.isfile(os.path.join(install, MGSHDFIX_ASI)))
+
+
+def setup_problems(install: str) -> list[str]:
+    """What's missing for playing with the ASI plugin, as messages for the player (empty
+    when everything is in place). The plugin patches the stage scripts in memory, so it
+    and MGSHDFix (which installs the loader) are required."""
+    problems = []
+    if not mgshdfix_installed(install):
+        problems.append("MGSHDFix isn't installed in the MGS2 folder; Archipelago needs it "
+                        "(it loads the Archipelago plugin).")
+    if not os.path.isfile(os.path.join(install, PLUGIN_ASI)):
+        problems.append(f"The Archipelago plugin isn't installed: {PLUGIN_ASI} is missing.")
+    if is_patched(install):
+        problems.append("MGS2's game files are still patched the old way: close the game and type /patch "
+                        "to switch to the plugin.")
+    elif not os.path.isfile(os.path.join(install, PLUGIN_GCX_DIR, "index.txt")):
+        problems.append("The plugin has no patched scripts yet: close the game and type /patch.")
+    elif installed_stamp(install) != patch_stamp():
+        problems.append("The plugin's patched scripts are from a different version of the MGS2 apworld, "
+                        "so checks and items may be wrong: close the game and type /patch.")
+    return problems
+
+
+def restore_disk(install: str, stages, out=print) -> int:
+    """Put back any stage files the old on-disk /patch rewrote (from their .orig backups)
+    and drop the backups: the plugin patches in memory now, from the original files."""
+    restored = 0
+    for stage in sorted(stages):
+        path = stage_path(install, stage)
+        if os.path.exists(path + ".orig"):
+            shutil.copyfile(path + ".orig", path)
+            os.remove(path + ".orig")
+            out(f"restored {stage}")
+            restored += 1
+    return restored
+
+
 def is_patched(install: str) -> bool:
-    """True if the Tanker's first stage differs from its vanilla backup (w00a is always patched)."""
+    """True if the Tanker's first stage differs from its vanilla backup (w00a is always
+    patched): the game files were patched on disk by the old /patch."""
     path = stage_path(install, "w00a")
     try:
         with open(path, "rb") as a, open(path + ".orig", "rb") as b:
@@ -184,7 +303,7 @@ CIGARETTES, SENSOR_A, BDU, PHONE, MO_DISC, CARD = 17, 10, 6, 20, 34, 18
 # Each write becomes a call to a proc that sets the location's flag (from spawn_fields.json).
 REWARDS: dict[str, tuple[dict[str, list[tuple[bytes, int]]], bool]] = {
     # Olga leaves you the USP: that's the "Olga (USP)" location. The boss reward,
-    # "Olga (Reward)", is a story check in the client (story 29, set by d05t after the fight).
+    # "Olga (Reward)", is set where she's beaten (EVENT_FLAGS).
     "Navigational Deck - Olga (USP)": ({
         "w00c": [(assign(SNAKE_WEAPONS, 36, 2, 0), 1)],                # USP = 0 (owned, empty)
     }, False),
@@ -225,12 +344,11 @@ REWARDS: dict[str, tuple[dict[str, list[tuple[bytes, int]]], bool]] = {
     "Shell 2 Core - Progressive Card": ({
         "w31a": [(assign(RAIDEN_ITEMS, 48, CARD, 4), 1)],
     }, False),
-    # Kept (owner's call, 2026-11-16): without Card 5 the scene leaves you stuck behind a
-    # Level 5 door. The proc sets the flag and re-does Card = 5. Gating the scene on
-    # Card 5 instead is noted for later (APWORLD_PENDING.md, "Card 5 softlock").
+    # The scene ends behind a Level 5 door, so it now waits until you hold Card 5
+    # (gate_kl_scene below) and gives nothing itself (2026-12-03).
     "KL Connecting Bridge with Emma - Progressive Card": ({
         "w25d": [(assign(RAIDEN_ITEMS, 48, CARD, 5), 1)],
-    }, True),
+    }, False),
 }
 # The stage a reward's check belongs to (the client reads it only in a save of that chapter).
 REWARD_STAGE = {
@@ -247,6 +365,53 @@ REWARD_STAGE = {
     "Shell 2 Core - Progressive Card": "w31a",
     "KL Connecting Bridge with Emma - Progressive Card": "w25d",
 }
+
+# Boss and story events (2026-12-05): location -> (stage, proc). The location's flag is set
+# at the start of that proc, which runs only when the event really happens (a boss's defeat
+# callback, or the scene it plays), so a sequence break that skips a boss sends nothing and
+# a defeat with the client closed still counts. Found in the decompiled scripts; details in
+# APWORLD_PENDING.md "Phase 2 research". w32b runs w32a's script.
+EVENT_FLAGS: dict[str, tuple[str, int]] = {
+    "Strut A SeaDock - Fortune (Reward)": ("w11c", 0xAD2C8B),         # fight over (story 0x71/0x73)
+    "Strut E Heliport - Fatman (Reward)": ("w20c", 0xE8F394),         # Fatman's end: d021p01, story 0x77
+    "Shell 1-2 Connecting Bridge - Harrier (Reward)": ("w25a", 0xD58C32),   # Harrier's death: d046p01
+    "Shell 2 Filtration Chamber 2 - Vamp (Reward)": ("w31c", 0x7C5809),     # Vamp's defeat callback
+    "Strut L Sniping - Vamp (Reward)": ("w32a", 0x17D1B6),            # sniping Vamp down (story 0x13E)
+    "Arsenal Gear - RAY Fight (Reward)": ("w46a", 0xB5FCE3),          # all RAYs down: d080p01
+}
+# Flags set together with another reward's, so an event's checks arrive at once instead of
+# the reward first and its gift scenes later (user's request, 2026-12-06). Each gift only
+# happens after its event: Olga leaves the USP after her post-fight scene (d05t, w00c), Ames
+# gives his Card after his scenes (w24b, story 0xB0), the President ends with the M.O. Disc.
+# Their own event points (w00b proc 0xE5EE1F, w24c proc 0x9CC592) are in the Phase 2 notes.
+ALSO_FLAGS: dict[str, list[str]] = {
+    "Navigational Deck - Olga (USP)": ["Navigational Deck - Olga (Reward)"],
+    "Shell 1 Core Hostage Room - Progressive Card": ["Shell 1 Core Hostage Room - Ames (Reward)"],
+    "Shell 2 Core - M.O. Disc": ["Shell 2 Core - President (Reward)"],
+}
+REWARD_STAGE.update({name: stage for name, (stage, _) in EVENT_FLAGS.items()})
+REWARD_STAGE.update({also: REWARD_STAGE[gift] for gift, names in ALSO_FLAGS.items() for also in names})
+
+
+def flag_statement(flag: int) -> bytes:
+    """varbuf[flag] = <area-load counter> (>= 0x80), as a pickup writes it."""
+    return g.expr(g.varbuf_byte(flag), g.linkvar_scalar(g.LINK_LOAD_COUNTER), g.ASSIGN)
+
+
+def set_flag_in_proc(script: "g.Gcx", proc_id: int, flag: int) -> int:
+    """Rebuild `proc_id` with a flag write as its first statement, appended to the procs and
+    the table repointed (like gate_kl_scene). Returns the new proc's length."""
+    proc = script.proc_bytes(proc_id)
+    if proc[0] >> 4 != 8 or proc[-1] != 0:
+        raise SystemExit(f"proc {proc_id:#x} is not a block")
+    head = {0x0D: 2, 0x0E: 3}.get(proc[0] & 0x0F, 1)
+    rebuilt = g.block(flag_statement(flag) + proc[head:-1])
+    if g.element_length(rebuilt, 0) != len(rebuilt) or not rebuilt.endswith(proc[head:]):
+        raise SystemExit(f"proc {proc_id:#x}: rebuild doesn't round-trip")
+    script.table = [(pid, len(script.procs) if pid == proc_id else off) for pid, off in script.table]
+    script.procs += rebuilt
+    return len(rebuilt)
+
 
 # The Razor works with no client running: every marker pickup sets both characters'
 # Razor count back to 0, and n_title raises its max from 1 to RAZOR_MAX in every
@@ -303,9 +468,70 @@ EQUIPPED = 0x106
 EQUIP_SENSOR_A = g.expr(g.linkvar_scalar(EQUIPPED), g.value(SENSOR_A), g.ASSIGN)
 UNEQUIP = g.expr(g.linkvar_scalar(EQUIPPED), g.value(0), g.ASSIGN)
 
+# HF Blade: AP-only (2026-12-03). It's weapon slot 13. The story writes it in two ways:
+#   - gives: 1 into the held array 0x2AC and its backups 0x2F4 / 0x1A4 / 0x15C (w43a x3,
+#     w44a, w45a, w46a, w61a at the Solidus fight), each with forced equips in w43a / w61a
+#     (equipped weapon 0x104 = 13, plus bit 2 of 0x114, which goes with the blade out);
+#   - hides: 0x2AC[13] = 0 before cutscenes (w43a story 0x182 / 0x186, w51a, d080p08); the
+#     next give put it back.
+# Every one of them becomes a no-op, so the blade is exactly what Archipelago gave you:
+# with it you keep it all the way to Solidus, without it you never get it. The no-op is the
+# same statement with its assignment operator turned into a comparison (`x = v` ->
+# `x == v`): the same bytes and length, evaluated and discarded, nothing written.
+HF_BLADE = 13
+EQUIP_HF_BLADE = g.expr(g.linkvar_scalar(0x104), g.value(HF_BLADE), g.ASSIGN)
+BLADE_OUT_BIT = bytes.fromhex("3c1180011411800114" "c3" "b1b6a0")    # 0x114 = 0x114 | 2
+
+
+def no_op(statement: bytes) -> bytes:
+    """`x = v` -> `x == v`: same length, writes nothing."""
+    if not statement.endswith(g.ASSIGN + g.END):
+        raise ValueError("not an assignment")
+    return statement[:-2] + g.EQ + g.END
+
+
+def hf_blade_removal(gives: dict[int, int], hides: int = 0, equips: int = 0) -> list[tuple[str, bytes, bytes, int]]:
+    """EXTRA entries for one stage. gives: array -> expected `= 1` writes; hides: expected
+    `0x2AC[13] = 0` writes; equips: forced equips (each with its 0x114 bit)."""
+    out = [(f"HF Blade give -> no-op (array {array:#x})", assign(array, 36, HF_BLADE, 1),
+            no_op(assign(array, 36, HF_BLADE, 1)), count) for array, count in gives.items()]
+    if hides:
+        out.append(("HF Blade hide -> no-op", assign(RAIDEN_WEAPONS, 36, HF_BLADE, 0),
+                    no_op(assign(RAIDEN_WEAPONS, 36, HF_BLADE, 0)), hides))
+    if equips:
+        out += [("HF Blade forced equip -> no-op", EQUIP_HF_BLADE, no_op(EQUIP_HF_BLADE), equips),
+                ("HF Blade drawn bit -> no-op", BLADE_OUT_BIT, no_op(BLADE_OUT_BIT), equips)]
+    return out
+
+
 EXTRA: dict[str, list[tuple[str, bytes, bytes, int]]] = {
+    "w43a": hf_blade_removal({0x2F4: 1, RAIDEN_WEAPONS: 3, 0x1A4: 1, SNAKE_WEAPONS: 1}, hides=2, equips=3) + [
+        # Sword training (story 0x185, proc 0xAE296D): a watcher waits for the first swing
+        # (`.command(0x797EDF) == 1`), then a 2700-frame (45 s) timer, then the trap in proc
+        # 0x5ADEEE moves the story to 0x186. With no blade there is no swing, so the player
+        # was stuck (10+ minute test, 2026-12-03). The swing check becomes `>= 0` (always
+        # true) and the timer 1 frame, so the training ends as it starts, blade or not.
+        # MGSHDFix's [Skips] Sword Training only shortens the timer (same 2700 frames).
+        ("sword training: don't wait for the first swing (== 1 -> >= 0)",
+         bytes.fromhex("06df7e790000" "c2ab" "a0"), bytes.fromhex("06df7e790000" "c1b0" "a0"), 1),
+        ("sword training: 45 s wait -> 1 frame",
+         bytes.fromhex("069849c0" "5474" "018c0a"), bytes.fromhex("069849c0" "5474" "010100"), 1),
+    ],
+    "w44a": hf_blade_removal({0x2F4: 1, RAIDEN_WEAPONS: 1, 0x1A4: 1, SNAKE_WEAPONS: 1}),
+    "w45a": hf_blade_removal({0x2F4: 1, RAIDEN_WEAPONS: 1, 0x1A4: 1, SNAKE_WEAPONS: 1}),
+    "w46a": hf_blade_removal({0x2F4: 1, RAIDEN_WEAPONS: 1}),
+    "w51a": hf_blade_removal({}, hides=1),
+    "d080p08": hf_blade_removal({}, hides=1),
+    "w61a": hf_blade_removal({0x2F4: 1, RAIDEN_WEAPONS: 1, 0x1A4: 1, SNAKE_WEAPONS: 1}, equips=1),
     # (what, vanilla bytes, patched bytes, expected matches)
-    **{stage: [("Stillman: don't equip Sensor A (not given any more)", EQUIP_SENSOR_A, UNEQUIP, 1)]
+    # Stillman's coolant tutorial (story 0x49) is skippable only on New Game+: it spawns the
+    # cutscene-skip actor (.chara(0x8E298D, ...), at the top of nearly every cutscene) only
+    # `if (linkvarbuf_0x4 != 0)`, which reads as a "game cleared" flag. `!= 0` -> `>= 0`
+    # makes it skippable on a new game too, for players restarting to collect missed checks
+    # (MGSHDFix's [Skips] Stillman does the same, w16a only; the two agree if both apply).
+    **{stage: [("Stillman: don't equip Sensor A (not given any more)", EQUIP_SENSOR_A, UNEQUIP, 1),
+               ("Stillman: coolant tutorial skippable on a new game (!= 0 -> >= 0)",
+                bytes.fromhex("37" "11800004" "c1" "ac" "a0"), bytes.fromhex("37" "11800004" "c1" "b0" "a0"), 2)]
        for stage in ("w16a", "w16b")},
     # Warehouse SOCOM Suppressor / SOCOM Ammo (one location, ALIAS): the ammo branch runs
     # when the suppressor branch doesn't (engine bit linkvarbuf_0x114 & 16, probably
@@ -410,9 +636,10 @@ def ownership_checks(condition: str) -> list[tuple[str, bytes]]:
     return found
 
 
-def reward_proc(flag: int, keep: bytes | None) -> bytes:
-    """Sets the reward's flag like a pickup does; `keep` re-does the vanilla write."""
-    body = [g.expr(g.varbuf_byte(flag), g.linkvar_scalar(g.LINK_LOAD_COUNTER), g.ASSIGN)]
+def reward_proc(flag: int, keep: bytes | None, also: tuple[int, ...] = ()) -> bytes:
+    """Sets the reward's flag like a pickup does (and any ALSO_FLAGS); `keep` re-does the
+    vanilla write."""
+    body = [flag_statement(f) for f in (flag, *also)]
     if keep is not None:
         body.append(keep)
     return g.block(*body)
@@ -435,7 +662,8 @@ def apply_rewards(raw: bytes, stage: str, flags: dict[str, int]) -> tuple[bytes,
                 raise SystemExit(f"{stage} {name}: expected {expected} match(es), found {found}")
             raw = raw.replace(old, new)
             notes.append(f"  {name} -> flag {flag:#05x} ({found}x{', item kept' if keep else ''})")
-        procs.append((proc_id, reward_proc(flag, sites[stage][0][0] if keep else None)))
+        also = tuple(flags[other] for other in ALSO_FLAGS.get(name, []))
+        procs.append((proc_id, reward_proc(flag, sites[stage][0][0] if keep else None, also)))
     return raw, procs, notes
 
 
@@ -467,6 +695,131 @@ def apply_inline(raw: bytes, stage: str) -> tuple[bytes, list[tuple[int, bytes]]
     return bytes(raw), procs, notes
 
 
+# ---------------------------------------------------------------- KL bridge scene gate
+
+# w25d: the KL bridge scene (story 0x12A, d063p01) ends with you behind a Level 5 door and
+# used to give Card 5. It now gives nothing, so it must not start until you hold Card 5.
+# It's started by a trap in proc 0x5F5A5A:
+#     .trap(0x8BC639, 0x9B1527) 'e' { .if((varbuf_0x140F && (linkvarbuf_0x11A != 1)), {
+#         .if((varbuf_0x8C1 == 0), { freeze, start the scene, ... }) }) }
+# 0x140F: you came in through the first trap; 0x11A: alert state (1 = alert). The condition
+# gets `&& (Card level >= 5)` (linkvarbuf_0x33C[18,48], the count Card 5 was written to).
+# Without the card nothing happens: no freeze, 0x8C1 stays 0, and the trap fires again the
+# next time you walk in. That makes the condition 10 bytes longer, so the proc is rebuilt
+# with every enclosing length updated, appended, and its table entry repointed (the old
+# copy stays as dead bytes). Each level is checked against the vanilla bytes first.
+KL_TRAP_PROC = 0x5F5A5A
+KL_TRAP_CONDITION = bytes.fromhex("1400140f" "1180011a" "c2" "ac" "b5")   # 140F && (11A != 1)
+CARD_LEVEL = b"\x21\x80" + RAIDEN_ITEMS.to_bytes(2, "big") + g.value(48) + g.value(CARD)
+GE, NE = b"\xb0", b"\xac"
+
+
+def arg_length(n: int) -> bytes:
+    """A command's argument length: 1 byte below 0x80, else 2 bytes big-endian | 0x8000."""
+    return bytes([n]) if n < 0x80 else (0x8000 | n).to_bytes(2, "big")
+
+
+def _split(data: bytes, at: int) -> tuple[int, int]:
+    """(payload start, end) of the element at `at`."""
+    nibble = data[at] & 0x0F
+    start = at + (2 if nibble == 0x0D else 3 if nibble == 0x0E else 1)
+    return start, at + g.element_length(data, at)
+
+
+def kl_trap_proc(proc: bytes, condition: bytes) -> bytes:
+    """Proc 0x5F5A5A rebuilt with `condition` (operands and operators, no END) in the
+    scene trap's .if. With the vanilla condition it returns the vanilla bytes exactly."""
+    def fail(what):
+        raise SystemExit(f"w25d KL bridge scene gate: {what} not as expected")
+    b0, b1 = _split(proc, 0)                                   # proc body block
+    if proc[0] >> 4 != 8 or proc[b1 - 1] != 0:
+        fail("proc block")
+    t1 = b0 + g.element_length(proc, b0)                       # second statement: the scene trap
+    t0, t_end = _split(proc, t1)
+    if proc[t1] >> 4 != 6 or proc[t0:t0 + 3] != bytes.fromhex("90d43b") or t_end != b1 - 1:
+        fail("trap command")
+    e = t0 + 4 + proc[t0 + 3]                                  # id, arg length, args: first param
+    e += g.element_length(proc, e)                             # skip 'm', then 'e'
+    e0, e_end = _split(proc, e)
+    if proc[e] >> 4 != 5 or proc[e0:e0 + 1] != b"e" or e_end != t_end - 1:
+        fail("trap 'e' param")
+    k0, k_end = _split(proc, e0 + 1)                           # its block
+    if proc[e0 + 1] >> 4 != 8 or k_end != e_end:
+        fail("trap block")
+    i0, i_end = _split(proc, k0)                               # the .if
+    if proc[k0] >> 4 != 6 or proc[i0:i0 + 3] != g.CMD_IF.to_bytes(3, "little") or i_end != k_end - 1:
+        fail(".if command")
+    if proc[i0 + 3] & 0x80:
+        args_at, args_len = i0 + 5, int.from_bytes(proc[i0 + 3:i0 + 5], "big") & 0x7FFF
+    else:
+        args_at, args_len = i0 + 4, proc[i0 + 3]
+    c0, c_end = _split(proc, args_at)
+    if proc[c0:c_end] != KL_TRAP_CONDITION + g.END:
+        fail("trap condition")
+    body = proc[c_end:args_at + args_len]
+    if_rest = proc[args_at + args_len:i_end]                  # any params, then the end byte
+    args = g.expr(condition) + body
+    new_if = g.element(6, proc[i0:i0 + 3] + arg_length(len(args)) + args + if_rest)
+    block = g.element(8, new_if + b"\x00")
+    param_e = g.element(5, b"e" + block)
+    trap = g.element(6, proc[t0:e] + param_e + b"\x00")
+    return g.element(8, proc[b0:t1] + trap + b"\x00")
+
+
+def gate_kl_scene(script: g.Gcx) -> list[str]:
+    proc = script.proc_bytes(KL_TRAP_PROC)
+    if kl_trap_proc(proc, KL_TRAP_CONDITION) != proc:
+        raise SystemExit("w25d KL bridge scene gate: rebuilding the vanilla proc doesn't round-trip")
+    gated = kl_trap_proc(proc, KL_TRAP_CONDITION + CARD_LEVEL + g.value(5) + GE + g.AND)
+    script.table = [(pid, len(script.procs) if pid == KL_TRAP_PROC else off) for pid, off in script.table]
+    script.procs += gated
+    return [f"  KL bridge scene waits for Card 5 (trap proc {KL_TRAP_PROC:#x} rebuilt, {len(proc)} -> {len(gated)} bytes)"]
+
+
+# ---------------------------------------------------------------- Solidus: keep the HF Blade
+
+# w61a proc 0x1D85B7 sets up the Solidus fight: it saves a few items, clears the whole
+# inventory (.command(0x6FA5F5)), gives the HF Blade (now a no-op, see hf_blade_removal),
+# draws it, then restores the saved items. So an AP blade was wiped there (test run,
+# 2026-12-03). The clear becomes a call (same 10 bytes) to SOLIDUS_PROC, which notes
+# whether you hold the blade in varbuf byte BLADE_NOTE, runs the same clear, and then, only
+# if you had it, does what vanilla did: blade back in every array, equipped and drawn.
+SOLIDUS_SETUP_PROC = 0x1D85B7
+SOLIDUS_PROC = 0xA9FFFE
+BLADE_NOTE = 0x2F7          # last byte of our flag range before the client's 0x2F8-0x2FF
+CLEAR_INVENTORY = bytes.fromhex("69" "c92b08" "04" "06f5a56f" "00")    # .command(0x6FA5F5)
+
+
+def keep_blade_at_solidus(script: g.Gcx, used_flags: set[int]) -> list[str]:
+    if BLADE_NOTE in used_flags:
+        raise SystemExit(f"varbuf {BLADE_NOTE:#x} is a location flag now; move BLADE_NOTE")
+    offset = dict(script.table)[SOLIDUS_SETUP_PROC]
+    proc = script.proc_bytes(SOLIDUS_SETUP_PROC)
+    if proc.count(CLEAR_INVENTORY) != 1:
+        raise SystemExit("w61a Solidus setup: expected one inventory clear")
+    note = g.varbuf_byte(BLADE_NOTE)
+    held = b"\x21\x80" + RAIDEN_WEAPONS.to_bytes(2, "big") + g.value(36) + g.value(HF_BLADE) + g.value(1) + g.EQ
+    give_back = g.block(*[assign(array, 36, HF_BLADE, 1) for array in (0x2F4, RAIDEN_WEAPONS, 0x1A4, SNAKE_WEAPONS)],
+                        BLADE_OUT_BIT, EQUIP_HF_BLADE)
+    remember = g.block(g.expr(note, g.value(1), g.ASSIGN))
+    for cond, body in ((held, remember), (note + g.value(1) + g.EQ, give_back)):
+        if len(g.expr(cond)) + len(body) >= 0x80:
+            raise SystemExit("w61a Solidus setup: .if too long for a 1-byte argument length")
+    script.add_proc(SOLIDUS_PROC, g.block(
+        g.expr(note, g.value(0), g.ASSIGN),
+        g.if_(g.expr(held), remember),
+        CLEAR_INVENTORY,
+        g.if_(g.expr(note + g.value(1) + g.EQ), give_back),
+        g.expr(note, g.value(0), g.ASSIGN),
+    ))
+    call = g.call(SOLIDUS_PROC, *[g.value(0)] * 5)                     # args are padding
+    if len(call) != len(CLEAR_INVENTORY):
+        raise SystemExit(f"w61a Solidus setup: call is {len(call)} bytes, clear is {len(CLEAR_INVENTORY)}")
+    at = offset + proc.index(CLEAR_INVENTORY)
+    script.procs[at:at + len(call)] = call
+    return [f"  Solidus: inventory clear keeps an AP HF Blade (proc {SOLIDUS_PROC:#x}, note in varbuf {BLADE_NOTE:#x})"]
+
+
 # ---------------------------------------------------------------- patching
 
 
@@ -484,6 +837,16 @@ def patch_stage(raw: bytes, stage: str, rows: list[dict],
     script.main = bytearray(script.main)
     for proc_id, body in procs + inline_procs:
         script.add_proc(proc_id, body)
+    for name, (event_stage, proc_id) in EVENT_FLAGS.items():
+        if event_stage == stage:
+            flag = (reward_flags or load_reward_flags())[name]
+            size = set_flag_in_proc(script, proc_id, flag)
+            notes.append(f"  {name} -> flag {flag:#05x} at the start of proc {proc_id:#x} ({size} bytes)")
+    if stage == "w25d":
+        notes += gate_kl_scene(script)
+    if stage == "w61a":
+        notes += keep_blade_at_solidus(script, {r["flag"] for rows_ in load_rows().values() for r in rows_}
+                                       | set((reward_flags or load_reward_flags()).values()))
     empty_needed = False
     moved: dict[str, list] = {}                 # REASSIGN_CALLS: spawn -> calls taken from another row
 
@@ -637,41 +1000,77 @@ def load_reward_flags() -> dict[str, int]:
     """Flag byte of every scripted reward (non-spawn rows of spawn_fields.json)."""
     rows = json.loads(read_resource("spawn_fields.json"))
     flags = {r["ap_name"]: r["flag"] for r in rows if r["stage"] is None}
-    missing = [name for name in REWARDS if name not in flags]
+    missing = [name for name in [*REWARDS, *EVENT_FLAGS, *(n for v in ALSO_FLAGS.values() for n in v)]
+               if name not in flags]
     if missing:
         raise SystemExit(f"rewards with no row in {FIELDS_JSON}: {missing}")
     return flags
 
 
+def write_plugin_scripts(install: str, built: dict[str, bytes], originals: dict[str, bytes]) -> str:
+    """Patched scripts for the ASI plugin, plus index.txt: each original script's CRC (how
+    the plugin recognises it as it loads), the patched copy's CRC (so the plugin can tell
+    the game files are still patched on disk) and the stage."""
+    folder = os.path.join(install, PLUGIN_GCX_DIR)
+    os.makedirs(folder, exist_ok=True)
+    for name in os.listdir(folder):              # drop stages that are no longer patched
+        if name.endswith(".gcx"):
+            os.remove(os.path.join(folder, name))
+    lines = ["# MGS2 Archipelago: stage scripts the ASI plugin swaps in (written by ap_patch.py --plugin).",
+             STAMP_PREFIX + patch_stamp(),
+             "# original-crc32 patched-crc32 stage"]
+    for stage, data in sorted(built.items()):
+        with open(os.path.join(folder, f"{stage}.gcx"), "wb") as f:
+            f.write(data)
+        lines.append(f"{g.script_crc(originals[stage]):08x} {g.script_crc(data):08x} {stage}")
+    with open(os.path.join(folder, "index.txt"), "w", encoding="ascii", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+    return f"Wrote {len(built)} patched stage scripts for the plugin to {folder} (game files untouched)."
+
+
 def run(mode: str, install: str, write_manifest: bool = True, out=print) -> str:
-    """mode: "apply", "restore" or "dry-run". Returns a one-line summary; `out` gets the
+    """mode: "apply" (patched scripts for the ASI plugin, which swaps them in as each stage
+    loads; game files are left original, and any the old on-disk /patch rewrote are put
+    back), "restore" (remove them and put back any old on-disk patch) or "dry-run".
+    "plugin" is the same as "apply". Returns a one-line summary; `out` gets the
     per-stage notes. write_manifest: regenerate ap_manifest.json (checkouts only; an
     installed .apworld ships it). Raises SystemExit/OSError on a problem."""
     if not os.path.isfile(os.path.join(install, GAME_EXE)):
         raise SystemExit(f"{install} doesn't contain {GAME_EXE}")
+    # MGSHDFix is a hard requirement: its ASI loader is what loads our plugin, so patched
+    # scripts without it would do nothing (owner, 2026-12-06). /unpatch and dry runs still work.
+    if mode in ("apply", "plugin") and not mgshdfix_installed(install):
+        raise SystemExit("MGSHDFix isn't installed in the MGS2 folder. Archipelago needs it (it loads the "
+                         "Archipelago plugin): install MGSHDFix first (see the setup guide), start the game "
+                         "once, then type /patch again.")
     by_stage = load_rows()
     reward_flags = load_reward_flags()
     for stage in (list(EXTRA) + [s for sites, _ in REWARDS.values() for s in sites]
+                  + [s for s, _ in EVENT_FLAGS.values()]
                   + list(SUPPRESS_CALLS) + list(INLINE_SPAWNS)):
         by_stage.setdefault(stage, [])
 
     if mode == "restore":
-        restored = 0
-        for stage in sorted(by_stage):
-            path = stage_path(install, stage)
-            if os.path.exists(path + ".orig"):
-                shutil.copyfile(path + ".orig", path)
-                out(f"restored {stage}")
-                restored += 1
-        return f"Restored {restored} original stage files in {install}."
+        restored = restore_disk(install, by_stage, out)
+        folder = os.path.join(install, PLUGIN_GCX_DIR)
+        removed = os.path.isdir(folder)
+        if removed:
+            shutil.rmtree(folder)
+        return ("Removed the plugin's patched scripts" if removed else "No plugin scripts to remove") + \
+            (f"; restored {restored} stage files patched the old way." if restored else ".") + \
+            " MGS2 now plays unpatched."
+    if mode != "dry-run":
+        restore_disk(install, by_stage, out)     # leftovers from the old on-disk /patch
 
     manifest = []
     built = {}
+    originals = {}
     for stage in sorted(by_stage):
         path = stage_path(install, stage)
         source = path + ".orig" if os.path.exists(path + ".orig") else path
         with open(source, "rb") as f:
-            patched, notes = patch_stage(f.read(), stage, by_stage[stage], reward_flags)
+            originals[stage] = f.read()
+        patched, notes = patch_stage(originals[stage], stage, by_stage[stage], reward_flags)
         built[stage] = patched
         out(f"{stage}:\n" + "\n".join(notes))
         for r in by_stage[stage]:
@@ -705,7 +1104,7 @@ def run(mode: str, install: str, write_manifest: bool = True, out=print) -> str:
             if (r.get("alias") or r.get("variant_of")) and r["flag"] in by_flag:
                 by_flag[r["flag"]]["positions"].setdefault(stage, []).extend(
                     p for p in r.get("positions", []) if p not in by_flag[r["flag"]]["positions"].get(stage, []))
-    for name in REWARDS:
+    for name in [*REWARDS, *EVENT_FLAGS, *(n for v in ALSO_FLAGS.values() for n in v)]:
         manifest.append({"location": name, "stage": REWARD_STAGE[name], "spawn": None,
                          "vanilla_item": None, "flag": reward_flags[name], "normal": True, "note": "",
                          "razor": False, "positions": {}})
@@ -723,14 +1122,12 @@ def run(mode: str, install: str, write_manifest: bool = True, out=print) -> str:
         g.Gcx(data)          # re-parse as a sanity check before anything is written
     if mode == "dry-run":
         return f"Dry run: {len(built)} stage files built, nothing written to the game."
-
-    for stage, data in built.items():
-        path = stage_path(install, stage)
-        if not os.path.exists(path + ".orig"):
-            shutil.copyfile(path, path + ".orig")
-        with open(path, "wb") as f:
-            f.write(data)
-    return f"Patched {len(built)} stage files in {install} (originals kept as .orig)."
+    summary = write_plugin_scripts(install, built, originals)
+    try:
+        note = enable_ending_skip(install)
+    except (OSError, UnicodeDecodeError) as e:      # not worth failing the patch over
+        note = f"Couldn't turn on MGSHDFix's ending skip ({e}); the Plant credits can't be skipped."
+    return f"{summary} {note}"     # the client shows only the summary to the player
 
 
 def main() -> None:
@@ -739,10 +1136,13 @@ def main() -> None:
     mode.add_argument("--apply", action="store_true")
     mode.add_argument("--restore", action="store_true")
     mode.add_argument("--dry-run", action="store_true")
+    mode.add_argument("--plugin", action="store_true",
+                      help="write patched scripts for the ASI plugin instead of patching the game files")
     parser.add_argument("--install", default=None, help="MGS2 folder (default: found through Steam)")
     args = parser.parse_args()
     install = args.install or find_install() or DEFAULT_INSTALL
-    mode_name = "apply" if args.apply else "restore" if args.restore else "dry-run"
+    mode_name = ("apply" if args.apply else "restore" if args.restore
+                 else "plugin" if args.plugin else "dry-run")
     print(run(mode_name, install))
 
 

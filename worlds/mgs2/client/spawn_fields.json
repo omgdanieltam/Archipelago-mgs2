@@ -2547,7 +2547,7 @@
  {
   "stage": "w22a",
   "spawn": "RoomAcrossNode2",
-  "ap_name": "Strut F Warehouse - SOCOM Ammo (Room across node 2)",
+  "ap_name": "Strut F Warehouse - SOCOM Suppressor (Room across node)",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 617066,
   "x": -7911,
@@ -4343,7 +4343,7 @@
  {
   "stage": "w31a",
   "spawn": "CameraRoomConditional",
-  "ap_name": "Shell 2 Core - Nikita Ammo (Camera room conditional)",
+  "ap_name": "Shell 2 Core - Nikita Ammo (Camera room)",
   "vanilla_item": "NikitaAmmo",
   "spawn_id": 25553353,
   "x": -5500,
@@ -4365,7 +4365,7 @@
  {
   "stage": "w31a",
   "spawn": "RightsideStairsConditional",
-  "ap_name": "Shell 2 Core - Nikita Ammo (Rightside stairs conditional)",
+  "ap_name": "Shell 2 Core - Nikita Ammo (Rightside stairs)",
   "vanilla_item": "NikitaAmmo",
   "spawn_id": 42330569,
   "x": 6500,
@@ -4870,7 +4870,7 @@
  {
   "stage": "w31c",
   "spawn": "Locker3",
-  "ap_name": "Shell 2 Filtration Chamber 2 - C4 (Locker)",
+  "ap_name": "Shell 2 Filtration Chamber 2 - C4 (Locker 1)",
   "vanilla_item": "C4",
   "spawn_id": 22323476,
   "x": -18250,
@@ -4892,7 +4892,7 @@
  {
   "stage": "w31c",
   "spawn": "DeadendHallway",
-  "ap_name": "Shell 2 Filtration Chamber 2 - C4 (Deadend hallway)",
+  "ap_name": "Shell 2 Filtration Chamber 2 - C4 (Locker 2)",
   "vanilla_item": "C4",
   "spawn_id": 39100692,
   "x": -18250,
@@ -6655,7 +6655,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Strut A Pump Room - Fortune (Reward)",
+  "ap_name": "Strut A SeaDock - Fortune (Reward)",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6686,6 +6686,78 @@
   "conditions": [],
   "chapter": "plant",
   "flag": 665,
+  "flag_source": "ours"
+ },
+ {
+  "stage": null,
+  "spawn": null,
+  "ap_name": "Navigational Deck - Olga (Reward)",
+  "vanilla_item": null,
+  "field": null,
+  "status": "non-spawn",
+  "conditions": [],
+  "chapter": "tanker",
+  "flag": 738,
+  "flag_source": "ours"
+ },
+ {
+  "stage": null,
+  "spawn": null,
+  "ap_name": "Shell 1 Core Hostage Room - Ames (Reward)",
+  "vanilla_item": null,
+  "field": null,
+  "status": "non-spawn",
+  "conditions": [],
+  "chapter": "plant",
+  "flag": 739,
+  "flag_source": "ours"
+ },
+ {
+  "stage": null,
+  "spawn": null,
+  "ap_name": "Shell 2 Filtration Chamber 2 - Vamp (Reward)",
+  "vanilla_item": null,
+  "field": null,
+  "status": "non-spawn",
+  "conditions": [],
+  "chapter": "plant",
+  "flag": 740,
+  "flag_source": "ours"
+ },
+ {
+  "stage": null,
+  "spawn": null,
+  "ap_name": "Strut L Sniping - Vamp (Reward)",
+  "vanilla_item": null,
+  "field": null,
+  "status": "non-spawn",
+  "conditions": [],
+  "chapter": "plant",
+  "flag": 741,
+  "flag_source": "ours"
+ },
+ {
+  "stage": null,
+  "spawn": null,
+  "ap_name": "Arsenal Gear - RAY Fight (Reward)",
+  "vanilla_item": null,
+  "field": null,
+  "status": "non-spawn",
+  "conditions": [],
+  "chapter": "plant",
+  "flag": 742,
+  "flag_source": "ours"
+ },
+ {
+  "stage": null,
+  "spawn": null,
+  "ap_name": "Shell 2 Core - President (Reward)",
+  "vanilla_item": null,
+  "field": null,
+  "status": "non-spawn",
+  "conditions": [],
+  "chapter": "plant",
+  "flag": 743,
   "flag_source": "ours"
  }
 ]

@@ -6,6 +6,9 @@
 - **[Archipelago](https://github.com/ArchipelagoMW/Archipelago/releases)**, version 0.6.7 or newer.
 - **`mgs2.apworld`**, from the [MGS2 apworld releases](https://github.com/omgdanieltam/Archipelago-mgs2/releases).
   The template `MGS2.yaml` is attached to each release too.
+- **[MGSHDFix](https://github.com/ShizCalev/MGSHDFix/releases)**, installed in the MGS2 folder.
+  It installs the loader that runs the Archipelago plugin.
+- **The Archipelago plugin**, `MGS2Archipelago.asi`, from the same release as the apworld.
 
 You don't need Python or anything else: the MGS2 client and patcher come inside `mgs2.apworld`
 and run from the Archipelago Launcher.
@@ -15,6 +18,46 @@ and run from the Archipelago Launcher.
 1. Install Archipelago.
 2. Double-click `mgs2.apworld`. Archipelago installs it into its `custom_worlds` folder. (You can
    also copy the file there yourself.)
+3. Install MGSHDFix in the MGS2 folder (follow its instructions), and start MGS2 once to check it
+   works.
+4. Copy `MGS2Archipelago.asi` (from the release) into the `plugins` folder inside the MGS2
+   folder, next to `MGSHDFix.asi`. This is typically in `C:\Program Files (x86)\Steam\steamapps\common\MGS2\plugins`
+
+The plugin shows a small status line in the bottom-left corner of the game (versions, and
+whether the client is connected), and your item finds in the top-left. Each pickup shows
+the name of what it holds while the client is connected, and a short sound plays when you
+receive a progression or useful item from another player (settings in
+`plugins\MGS2Archipelago.ini`, under `[sound]`).
+
+## Patching the game (once)
+
+The game's own files are never changed. `/patch` builds patched copies of the game's stage
+scripts in the plugin's folder (`plugins\MGS2Archipelago`), and the plugin swaps them in as
+each area loads.
+
+Install MGSHDFix and the Archipelago plugin first (see Installing above), and start the game once
+so MGSHDFix creates its settings. `/patch` refuses to run without MGSHDFix: it's what loads the
+plugin, so nothing would work without it.
+
+1. **Close MGS2.** The plugin reads its patched scripts when the game starts.
+2. In the Archipelago Launcher, open **MGS2 Archipelago Client**.
+3. Type `/patch`. The client finds MGS2 through Steam and builds the scripts. If it can't find
+   the game, give the folder: `/patch C:\Program Files (x86)\Steam\steamapps\common\MGS2`
+
+The patch is the same for every seed, so you only do this once, not per session or per seed.
+Run it again after **updating the MGS2 apworld**: a new version can change the patch, and the
+client and the game's item feed tell you when it's needed. Game updates and "Verify integrity of
+game files" don't undo it. After a game update that
+changes the scripts, run `/patch` again: until then, the changed areas play unpatched (the
+plugin only patches scripts it recognises). The client warns you when something is missing.
+
+If you patched with an older version of this randomizer (which rewrote the game files),
+`/patch` puts the original files back first.
+
+`/patch` also turns on MGSHDFix's **ending skip** (`[Skips] Ending` in `MGSHDFix.settings`). Both
+chapters are required, and the Plant's credits normally can't be skipped. With the ending skip on,
+they still play in full, but you can press Start to skip them, like other cutscenes. You can turn it
+off again in the MGSHDFix Config Tool.
 
 ## Creating your YAML
 
@@ -32,21 +75,9 @@ game: "Metal Gear Solid 2: Sons of Liberty"
 Give it to whoever generates the multiworld, or generate it yourself together with the other
 players' YAMLs.
 
-## Patching the game (once)
-
-1. **Close MGS2.** The patcher rewrites game files the game reads while it runs, so the client
-   won't patch while the game is open.
-2. In the Archipelago Launcher, open **MGS2 Client**.
-3. Type `/patch`. The client finds MGS2 through Steam and patches it. If it can't find the game,
-   give the folder: `/patch C:\Program Files (x86)\Steam\steamapps\common\MGS2`
-
-The patch is the same for every seed, so you only do this once, not per session or per seed.
-Redo it if Steam restores the original files (a game update, or "Verify integrity of game
-files"); the client warns you when the game it attaches to isn't patched.
-
 ## How to play
 
-1. Open **MGS2 Client** from the Archipelago Launcher.
+1. Open **MGS2 Archipelago Client** from the Archipelago Launcher.
 2. Connect: type `/connect <address>` (for example `/connect archipelago.gg:12345`) and enter your
    slot name. You can also click the connect link on the room page, which opens the client.
 3. Start MGS2 from Steam.
@@ -61,19 +92,24 @@ Connecting and starting the game can happen in either order.
   at the same time, switching between them as items come in, rather than one after the other. Keep
   each chapter in its own save. Each save only gets its own chapter's items, and the client gives
   them to whichever chapter you're playing.
-- **Pickups all say ARCHIPELAGO ITEM.** Every item spot in the game is an Archipelago pickup, and
-  while the client is connected each one says **ARCHIPELAGO ITEM**, even when the item is your own.
-  For now, check the client window to see what you were given.
-- **RAZOR means you're disconnected.** If a pickup says **RAZOR**, the client isn't connected (or
-  isn't running). The pickup isn't lost: it's sent as soon as you reconnect.
+- **Pickups show what they hold.** Every item spot in the game is an Archipelago pickup. While
+  the client is connected, each one shows the name of your item it holds, or **ARCHIPELAGO
+  ITEM** for another player's.
+- **AP ITEM (OFFLINE) means you're disconnected.** A pickup that spawned while the client wasn't
+  connected (or wasn't running) says **AP ITEM (OFFLINE)**. The pickup isn't lost: it's sent as
+  soon as you reconnect. Pickups keep the name they appeared with, so after connecting, go
+  through a door to see their real names.
 - **Your items:** items found in your own world are given to you right away, even while
   disconnected. Items from other players arrive while connected.
 - **Ammo before the gun:** if you receive ammo for a weapon you don't have yet, the client holds on
   to it. When you get the weapon, you're given all the ammo collected for it so far.
-- **Restarting a chapter:** you may sometimes need to start a chapter over, for example after a
-  sequence skip in the story or if you lock yourself out of items. That's safe: a new game in an
+- **Restarting a chapter:** sequence skips are allowed, and a seed may even expect one (the logic
+  checks items, not every story event). Skipped checks can't be gone back to in that playthrough,
+  so you may sometimes need to start a chapter over to reach them; the game info page lists the
+  ones a skip can make you miss. The same goes if you lock yourself out of items. That's safe: a new game in an
   existing room automatically gives you back every item that chapter has received, so you don't
-  start from scratch.
+  start from scratch. Spots you already collected don't appear again (except in the area the
+  new game starts in), so only the ones you missed are left.
 - **Supplies:** some items the game hands out itself (boss-fight supplies, enemy drops, the
   Arsenal returning your gear) aren't checks. The client says so when you pick one up.
 - **Goal:** finish both the Tanker and the Plant.
@@ -93,11 +129,10 @@ Host the generated multiworld with the Launcher's **Host** option, then connect 
 
 | Command | What it does |
 |---|---|
-| `/patch` | Patch MGS2 for Archipelago (game closed). Optionally give the MGS2 folder. |
-| `/unpatch` | Put MGS2's original files back (game closed). |
+| `/patch` | Build the plugin's patched scripts (game closed). Optionally give the MGS2 folder. |
+| `/unpatch` | Remove them, so MGS2 plays unpatched (game closed). |
 | `/connect <address>` | Connect to an Archipelago server. |
 | `/mgs2` | Show what the client sees in the game (stage, save, items processed). |
-| `/nearest` | List the AP spots nearest to you in the current area. |
 | `/debug` | Show detail messages (checks, grants, stage changes) in the client window. |
 
 ## Switching Rooms
@@ -107,16 +142,27 @@ Each save remembers the seed it belongs to. A save from another seed is left alo
 
 ## Going back to normal MGS2
 
-The patched game turns every item spot into an Archipelago pickup, so for a normal playthrough
-close the game and run `/unpatch` in the client. Run `/patch` again before your next
-Archipelago game. Keep Archipelago saves in separate save slots from normal playthroughs.
+With the patched scripts in place, every item spot is an Archipelago pickup. For a normal
+playthrough, close the game and run `/unpatch` in the client, which removes the plugin's
+patched scripts. Run `/patch` again before your next Archipelago game. Keep Archipelago saves in
+separate save slots from normal playthroughs.
 
 ## Troubleshooting
 
 - **Mods**: the randomizer hasn't been tested with any other MGS2 mods. If something goes wrong,
   try without them first.
 - **"Couldn't find MGS2 through Steam"**: give the folder, `/patch <folder>`.
-- **"MGS2 isn't patched for Archipelago"**: close the game, run `/patch`, start it again.
+- **"MGSHDFix isn't installed"** (`/patch` stops with this too) or **"The Archipelago plugin isn't installed"**: see
+  Installing above.
+- **"The plugin has no patched scripts yet"** or **"game files are still patched the old
+  way"**: close the game, run `/patch`, start it again.
+- **"This game needs a new patch"** in the game's item feed, or **"patched scripts are from a
+  different version of the MGS2 apworld"** in the client: the apworld was updated since you
+  patched. Close the game, run `/patch`, start it again. Until then, checks and items may be
+  wrong.
+- **The status line in the bottom-left doesn't appear**: the plugin isn't loading. Check that
+  MGSHDFix works on its own, and that `MGS2Archipelago.asi` is in the `plugins` folder.
+  The plugin's log is `plugins\MGS2Archipelago.log`; include it when reporting a problem.
 - **The client can't attach to the game**: start the Archipelago Launcher as administrator.
 - **Logs**: the client's log is in Archipelago's `logs` folder (`MGS2Client_<date>.txt`). Include
   it when reporting a problem.

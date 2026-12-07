@@ -87,6 +87,7 @@ weapon_item_data_table: dict[str, MGS2ItemData] = {
         classification=ItemClassification.progression | ItemClassification.useful, 
         count=1
     ),
+    # AP-only: the patch removes every vanilla give (ap_patch.hf_blade_removal).
     Items.HF_BLADE: MGS2ItemData(
         code=ITEM_BASE_ID + Items.WEAPON_BASE_ID + 0x00E, 
         classification=ItemClassification.progression | ItemClassification.useful, 
@@ -323,10 +324,11 @@ equipment_item_data_table: dict[str, MGS2ItemData] = {
         classification=ItemClassification.useful,
         count=1
     ),
+    # Levels 1-5: the KL bridge scene no longer gives Card 5, it waits until you have it.
     Items.CARD: MGS2ItemData(
         code=ITEM_BASE_ID + Items.EQUIPMENT_BASE_ID + 0x01C,
         classification=ItemClassification.progression,
-        count=4
+        count=5
     ),
     Items.MODISC: MGS2ItemData(
         code=ITEM_BASE_ID + Items.EQUIPMENT_BASE_ID + 0x01D,

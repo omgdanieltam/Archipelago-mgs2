@@ -36,23 +36,75 @@ either chapter can turn up anywhere in the multiworld, including in the other ch
 
 **Items:** the weapons, ammo, equipment and supplies of both chapters (boxes, goggles, sensors,
 Coolant, Directional Microphone, B.D.U., suppressors and so on), and **Progressive Cards** for the
-Plant's keycard levels. Each Progressive Card raises your card level by one. Card 5 is still given by
-its story scene, so four Progressive Cards are in the pool.
+Plant's keycard levels. Each Progressive Card raises your card level by one, and all five are in
+the pool. The KL bridge scene (the way on to Strut L) only starts once you have all five.
 
 **Locations:**
 - every item pickup spot in the Tanker and the Plant;
 - the start kits (Snake's M9, Camera, Cigarettes and A.P. Sensor; Raiden's A.P. Sensor and Binoculars);
 - items characters give you (Olga's USP, Pliskin's SOCOM, Stillman's gifts, the B.D.U., Phone,
   M.O. Disc and keycards);
-- one reward per boss: Olga, the Guard Rush, Fortune, Fatman, Ames, Harrier, Vamp, Vamp at Strut L, RAY;
+- one reward per boss or major story event: Olga, the Guard Rush, Fortune, Fatman, Ames, Harrier,
+  Vamp, Vamp at Strut L, the President, RAY. A boss reward is only sent when you actually beat
+  the boss (or meet Ames / the President), not when the story skips past it;
 - completing each chapter.
+
+Every check is listed by area, in story order, in the
+[check list](../checklist/mgs2_location_catalog.md), with a box to tick for each one.
 
 A few spots only exist at one point in the story and can be missed for good. Those only ever hold
 filler items.
 
 Items the game hands out by itself aren't locations: boss-fight supplies and their resupplies,
-enemy drops, and your gear returned in Arsenal Gear. The client points these out when you pick one
-up.
+enemy drops, refills, and your gear returned in Arsenal Gear. The top-left item feed says so when
+you pick one up.
+
+## What route should I take?
+
+Each chapter is meant to be played in its usual story order. Items unlock what you can reach
+(keycards open doors, the Coolant starts the bomb disposal and so on), but the story itself still
+moves on in the same order:
+
+- **Tanker:** Navigational Deck (Olga), Deck 2 (guard rush), then the holds, to photograph Metal Gear RAY.
+- **Plant:** Strut B (Pliskin), then the struts (Stillman and the bomb disposal), back to the Sea
+  Dock (Fortune), Strut E Heliport (Fatman), Shell 1 Core (Ames), the Shell 1-2 bridge
+  (Harrier), Shell 2 Core (the President), the filtration chambers (Vamp), Shell 2 Core with
+  Emma, the KL bridge and Strut L (Vamp again), then Arsenal Gear (RAY and Solidus).
+
+You can't leave Arsenal Gear once you're in, so check your missing items before going.
+
+## Can I sequence skip? Will the game expect me to?
+
+Yes to both. Sequence skips are allowed, and the logic doesn't stop a seed from expecting one.
+The logic only checks for items (keycards, weapons, equipment), not for every story event in
+between. For example, it can expect you to reach Shell 1 Core, Harrier or even Arsenal Gear
+before fighting Fortune and Fatman.
+
+The game itself doesn't let you go back to an earlier part of the story. Checks you skipped stay
+unchecked in that playthrough, and the only way to get them is to **start a new game of that
+chapter** and play to them. That's safe: a new game gets back every item the chapter has
+received (see below), so only the missed checks are left.
+
+Checks a skip can make you miss:
+- Olga's USP
+- Pliskin's SOCOM
+- Stillman's bomb disposal gifts and the Sensor A / Sensor B spots
+- the Shell 1 Core hostage room
+- the Fortune and Fatman rewards
+- the B.D.U., Phone and keycard given after Fatman
+- Ames's rewards
+- the President's M.O. Disc, keycard and reward
+
+The story won't move on to the Fortune and Fatman fights without Sensor B, even with the Coolant.
+If a seed puts Sensor B late (for example in Arsenal Gear), start a new Plant game once you have
+it, and play to those fights.
+
+## Other things to know
+
+- **Shell 1 Core after a sequence skip:** if you skip into Shell 1 Core, leave the area and come
+  back in before using the B.D.U., or it won't work properly.
+- **Stinger refill in Arsenal Gear:** when the game gives your gear back for the RAY fight, it
+  fills your Stinger ammo to its maximum. That's the game's own refill, kept on purpose.
 
 ## Which items can be in another player's world?
 
@@ -61,10 +113,15 @@ theirs.
 
 ## What does another world's item look like in MGS2?
 
-Every Archipelago pickup in the game keeps its usual look, and while the client is connected,
-picking it up shows **ARCHIPELAGO ITEM**, whether it's yours or another player's. For now, the
-client window is where you see what you actually got. If a pickup shows **RAZOR**, the client isn't
-connected: the pickup still counts and is sent when you reconnect.
+Every Archipelago pickup in the game keeps its usual look. While the client is connected, it's
+named after what it holds: your item's name, or **ARCHIPELAGO ITEM** for another player's. If it
+says **AP ITEM (OFFLINE)**, the client wasn't connected when it appeared: the pickup still counts
+and is sent when you reconnect. Pickups keep the name they appeared with, so after connecting, go
+through a door to see their real names.
+
+The top-left item feed shows what you found and received. Picking up something you'd already
+collected (for example after a Continue, or on an older save) says **Already collected ... - not
+granted again**, and beating a boss again does the same for its reward.
 
 ## When the player receives an item, what happens?
 
@@ -79,11 +136,15 @@ pick them up, even while disconnected. Some details:
   back.
 - Starting a new game of either chapter in an existing room gives you every item for that chapter
   received so far, so restarting doesn't set you back.
+- Loading an older save gives it every item it's missing (received after it was made, or found in
+  another save), and the item feed says how many. Nothing is given twice.
+- Gun ammo stops at 300; Rations, Bandages, Pentazemin and Cold Medicine at 50.
 
 ## Known limitations
 
 - Only **Normal** difficulty is supported (the logic assumes it).
 - Only the **PC Master Collection** release (Steam, Windows).
 - You may sometimes need to restart a chapter, for example after a sequence skip in the story or
-  if you lock yourself out of items. Your received items are given back when you do.
+  if you lock yourself out of items (see "Can I sequence skip?" above). Your received items are
+  given back when you do.
 - Not tested with any other MGS2 mods.

@@ -430,13 +430,27 @@ plant_one_off: dict[str, MGS2LocationData] = {
             spawn="BrokenStairs",
             address=BASE_ID + Regions.PLANT_BASE_ID + 0x0AA
         ),
-     "KL Connecting Bridge with Emma - Progressive Card":
+    "KL Connecting Bridge with Emma - Progressive Card":
         MGS2LocationData(
             region=Regions.PLANT,
             stage="w25d",
             spawn="KLCardScene",
             address=BASE_ID + Regions.PLANT_BASE_ID + 0x0D1
-        )
+        ),
+    "Shell 2 Core with Emma - PSG1-T Ammo (Vents)":
+        MGS2LocationData(
+            region=Regions.PLANT,
+            stage="w31d",
+            spawn="Vents1",
+            address=BASE_ID + Regions.PLANT_BASE_ID + 0x097
+        ),
+    "Shell 2 Core with Emma - RGB6 Ammo (Vents)":
+        MGS2LocationData(
+            region=Regions.PLANT,
+            stage="w31d",
+            spawn="Vents2",
+            address=BASE_ID + Regions.PLANT_BASE_ID + 0x098
+        ),
 }
 
 plant_shell_1: dict[str, MGS2LocationData] = {
@@ -877,7 +891,7 @@ plant_card_1: dict[str, MGS2LocationData] = {
             spawn="RoomAcrossNode3.1",
             address=BASE_ID + Regions.PLANT_BASE_ID + 0x01A
         ),
-    "Strut F Warehouse - SOCOM Ammo (Room across node 2)":
+    "Strut F Warehouse - SOCOM Suppressor (Room across node)":
         MGS2LocationData(
             region=Regions.PLANT,
             stage="w22a",
@@ -1476,14 +1490,14 @@ plant_shell_2: dict[str, MGS2LocationData] = {
             spawn="LeftsideStairs",
             address=BASE_ID + Regions.PLANT_BASE_ID + 0x0B4
         ),
-    "Shell 2 Core - Nikita Ammo (Camera room conditional)":
+    "Shell 2 Core - Nikita Ammo (Camera room)":
         MGS2LocationData(
             region=Regions.PLANT,
             stage="w31a",
             spawn="CameraRoomConditional",
             address=BASE_ID + Regions.PLANT_BASE_ID + 0x0B5
         ),
-    "Shell 2 Core - Nikita Ammo (Rightside stairs conditional)":
+    "Shell 2 Core - Nikita Ammo (Rightside stairs)":
         MGS2LocationData(
             region=Regions.PLANT,
             stage="w31a",
@@ -1632,6 +1646,13 @@ plant_president: dict[str, MGS2LocationData] = {
             stage="w31a",
             spawn="Shell2CoreCard",
             address=BASE_ID + Regions.PLANT_BASE_ID + 0x0A5
+        ),
+    "Shell 2 Core - President (Reward)":
+        MGS2LocationData(
+            region=Regions.PLANT,
+            stage="w31a",
+            spawn="PresidentReward",
+            address=BASE_ID + Regions.PLANT_BASE_ID + 0x0D3
         )
 }
 
@@ -1671,14 +1692,14 @@ plant_vamp_and_emma: dict[str, MGS2LocationData] = {
             spawn="Locker2",
             address=BASE_ID + Regions.PLANT_BASE_ID + 0x08C
         ),
-    "Shell 2 Filtration Chamber 2 - C4 (Locker)":
+    "Shell 2 Filtration Chamber 2 - C4 (Locker 1)":
         MGS2LocationData(
             region=Regions.PLANT,
             stage="w31c",
             spawn="Locker3",
             address=BASE_ID + Regions.PLANT_BASE_ID + 0x08D
         ),
-    "Shell 2 Filtration Chamber 2 - C4 (Deadend hallway)":
+    "Shell 2 Filtration Chamber 2 - C4 (Locker 2)":
         MGS2LocationData(
             region=Regions.PLANT,
             stage="w31c",
@@ -1740,20 +1761,6 @@ plant_vamp_and_emma: dict[str, MGS2LocationData] = {
             stage="w31d",
             spawn="ElectricalRoom3",
             address=BASE_ID + Regions.PLANT_BASE_ID + 0x096
-        ),
-    "Shell 2 Core with Emma - PSG1-T Ammo (Vents)":
-        MGS2LocationData(
-            region=Regions.PLANT,
-            stage="w31d",
-            spawn="Vents1",
-            address=BASE_ID + Regions.PLANT_BASE_ID + 0x097
-        ),
-    "Shell 2 Core with Emma - RGB6 Ammo (Vents)":
-        MGS2LocationData(
-            region=Regions.PLANT,
-            stage="w31d",
-            spawn="Vents2",
-            address=BASE_ID + Regions.PLANT_BASE_ID + 0x098
         ),
     "Shell 2 Core with Emma - SOCOM Ammo (Leftside alcove)":
         MGS2LocationData(
@@ -1870,7 +1877,7 @@ plant_arsenal_gear: dict[str, MGS2LocationData] = {
             spawn="EntryRoom",
             address=BASE_ID + Regions.PLANT_BASE_ID + 0x0CC
         ),
-    "Arsenal Gear - RAY (Reward)":
+    "Arsenal Gear - RAY Fight (Reward)":
         MGS2LocationData(
             region=Regions.PLANT,
             stage="w46a",

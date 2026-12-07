@@ -3,8 +3,10 @@ Archipelago client for MGS2 (Normal). ap_patch.py turns Tanker and Plant
 pickups into markers and both chapters' rewards into flags.
 
 Lives in worlds/mgs2/client of the Archipelago checkout. Needs the game
-patched with `python ap_patch.py --apply` (markers, empty start kit, Olga flag),
-which also writes ap_manifest.json next to this file.
+patched: the ASI plugin (asi/ in the dev repo; needs MGSHDFix) swaps in the stage
+scripts `/patch` (`python ap_patch.py --apply`) builds into plugins/MGS2Archipelago/gcx
+(markers, empty start kit, Olga flag). In a checkout, ap_patch.py also writes
+ap_manifest.json next to this file.
 
 What it does every tick (CLIENT_DESIGN.md §2.2, §5, §6):
     - keeps the Razor (the marker item) at max 999 / count 0
@@ -20,23 +22,22 @@ What it does every tick (CLIENT_DESIGN.md §2.2, §5, §6):
       Tanker or Plant game gets every item of its own chapter. A save that
       moves Tanker -> Plant restarts N at 0. Ammo for an unowned gun goes to
       its max field (the stash) and is added when the gun arrives.
-    - story checks (both chapters): locations with no flag (Guard Rush and Tanker
-      Complete; Fortune, Fatman, Harrier, Vamp, Vamp sniping and RAY defeated, and
-      Plant Complete) are sent once the story counter passes them
+    - story checks: locations with no flag (Guard Rush, Tanker Complete, Plant
+      Complete) are sent once the story counter passes them. Boss rewards, Ames and
+      the President have flags the patch sets where the event happens.
     - victory (Tanker): story counter (varbuf 0x6) >= 46 -> CLIENT_GOAL
 
-Players start it from the Archipelago Launcher ("MGS2 Client"); /patch patches the game.
+Players start it from the Archipelago Launcher ("MGS2 Archipelago Client"); /patch builds the plugin's scripts.
 In a checkout it also runs as a script, from the Archipelago root:
     venv\\Scripts\\python.exe worlds\\mgs2\\client\\ap_client.py --name DanielMGS2 localhost:38281
     add --nogui for a console-only client, --debug for detail messages.
 
-Client commands: /patch, /unpatch, /mgs2 (state dump), /nearest, /debug
+Client commands: /patch, /unpatch, /mgs2 (state dump), /debug
 """
 
 import asyncio
 import importlib.util
 import json
-import math
 import os
 import pkgutil
 import random
@@ -149,14 +150,15 @@ def detail(msg: str) -> None:
 def file_only(msg: str) -> None:
     """Log file only, even with --debug (the seed info and spoiler: never on screen)."""
     detail_logger.info(msg, extra={"NoStream": True})
-from NetUtils import ClientStatus  # noqa: E402
+from NetUtils import ClientStatus, NetworkItem  # noqa: E402
 
 if PACKAGED:
-    from . import ap_patch, mgs2mem  # noqa: E402
+    from . import ap_patch, mgs2mem, plugin_link  # noqa: E402
     from ..Config import Config as _config  # noqa: E402
 else:
     import ap_patch  # noqa: E402
     import mgs2mem  # noqa: E402
+    import plugin_link  # noqa: E402
 
     def _load_world_config():
         """worlds/mgs2/Config/Config.py, loaded by path: importing worlds.mgs2 as a script would
@@ -171,6 +173,7 @@ else:
 
 GAME = _config.GAME
 APWORLD_VERSION = _config.APWORLD_VERSION  # the seed's slot_data must match
+
 MANIFEST = os.path.join(ROOT, "ap_manifest.json")
 
 POLL_SECONDS = 0.25
@@ -195,8 +198,17 @@ RAZOR = "Unknown Item"
 REMOTE_NAME = "ARCHIPELAGO ITEM"     # what a spot holding another player's item is called in game
 RAZOR_MAX = 999
 NOT_HELD = 0xFFFF
-ANTI_CLAMP_MAX = 300                # owned gun max; a max >= this means "stash already flushed"
-ITEM_MAX = {"Ration": 30}           # raised on a new game and on every grant
+ANTI_CLAMP_MAX = 300                # owned gun max and ammo cap; a max >= this means "stash already flushed"
+# Consumable caps (50, like WEAPON_CAP for grenades): the max is raised to this on a new
+# game and on every grant, and grants stop there (2026-12-05: grants used to raise the max
+# to fit; Rations had reached 35).
+ITEM_MAX = {"Ration": 50, "Bandage": 50, "Pentazemin": 50, "Cold Medicine": 50}
+# A spot hidden because it was already checked (in another save, or before a reload): any
+# non-zero value stops its marker spawning (the spawn needs varbuf[flag] == 0), and 0x01 is
+# below the 0x80 a real pickup writes, so a hidden spot is never mistaken for one picked up
+# in this save. The plugin writes the same value (pickups.cpp kHidden).
+HIDDEN = 0x01
+SETUP_WARN_SECONDS = 60              # how often a setup problem is repeated in the game's item feed
 
 # Each chapter is its own save with its own inventory. A save only receives its
 # chapter's items; the rest are skipped (N still advances) and land in the
@@ -213,23 +225,14 @@ START_CHECKS = {
 }
 # No flag and no spawn: sent once a save of that chapter has its story counter at the value or past it
 # (Tanker varbuf 0x6, Plant 0x68; CLIENT_DESIGN.md §8 item 4). Names not in the seed are ignored.
+# Boss rewards, Ames and the President are flags now, set by the patch where the event really
+# happens (ap_patch.EVENT_FLAGS, 2026-12-05): a skipped boss sends nothing. These can't be
+# skipped that way, so they stay story checks.
 STORY_CHECKS = {
     # 34 is what d10t (the cutscene after the rush) showed; lower it once the end-of-rush value is measured.
-    # Olga: d05t (after the fight) sets story 29, then loads w00c, where the USP is given
-    # ("Olga (USP)" is that flag); the Engine Room Grenade also appears from 29, after Olga.
-    TANKER: {"Navigational Deck - Olga (Reward)": 29,
-             "Deck 2 - Guard Rush (Reward)": 34,
+    TANKER: {"Deck 2 - Guard Rush (Reward)": 34,
              "Tanker Complete": VICTORY_STORY},
-    # The first value after each fight, from logged Plant runs (2026-10/11).
     PLANT: {
-        "Strut A SeaDock - Fortune (Reward)": 0x74,       # w11c fight 0x6E-0x73, then w12c
-        "Strut A Pump Room - Fortune (Reward)": 0x74,     # older name of the same check
-        "Strut E Heliport - Fatman (Reward)": 0x77,       # fight at 0x76, then cutscene d021
-        "Shell 1 Core Hostage Room - Ames (Reward)": 0xB0,        # D. Mic at 0xA1, Ames scenes d036 to 0xAF, back in w24b
-        "Shell 1-2 Connecting Bridge - Harrier (Reward)": 0xBE,   # w25a fight at 0xBD, then d046
-        "Shell 2 Filtration Chamber 2 - Vamp (Reward)": 0x102,   # w31f fight at 0x101, then d055
-        "Strut L Sniping - Vamp (Reward)": 0x143,         # w32a sniping 0x139-0x13B, w32b 0x13C-0x141, then w20a
-        "Arsenal Gear - RAY (Reward)": 0x19C,             # w46a fight 0x196-0x19B, then d080
         "Plant Complete": PLANT_CLEAR_STORY,              # Solidus: w61a sets 0x1D6, then d082
     },
 }
@@ -306,8 +309,8 @@ GRANTS = {
         "Box 5": ("unique", "Box 5", 1),
         "Phone": ("unique", "Phone", 1),
         "M.O. DISC": ("unique", "M.O. Disc", 1),
-        # Card level = the number of Progressive Cards received so far (4 in the pool: levels 1-4).
-        # Level 5 comes from the KL bridge scene, which the patch keeps; a grant never lowers a level.
+        # Card level = the number of Progressive Cards received so far (5 in the pool: levels 1-5;
+        # the KL bridge scene waits for Card 5 instead of giving it). A grant never lowers a level.
         "Progressive Card": ("card", "Card", 1),
         "Ration (Plant)": ("stack", "Ration", 2),
         "Bandage (Plant)": ("stack", "Bandage", 5),
@@ -337,8 +340,16 @@ STASH_WEAPONS = {chapter: tuple(dict.fromkeys(slot for kind, slot, _ in table.va
 # Weapons that are their own ammo (grenades, Claymores, C4) have no stash, so they don't
 # need ANTI_CLAMP_MAX: their max is WEAPON_CAP, and grants stop there.
 WEAPON_CAP = 50
-# Arsenal Gear: w41a takes Raiden's gear, w43a gives it back. Grants wait while it's gone.
+# Arsenal Gear: w41a takes Raiden's gear, w43a gives it back at story 0x17E (not on arrival:
+# a grant on entering w43a found the Stinger "not held" and its max read as a stash,
+# 2026-12-03). Grants wait while it's gone.
 CONFISCATION_STAGES = {"w41a", "w42a"}
+GEAR_BACK = ("w43a", 0x17E)
+
+
+def confiscated(frame) -> bool:
+    """Raiden's gear is taken (Arsenal Gear, before w43a hands it back)."""
+    return frame.stage in CONFISCATION_STAGES or (frame.stage == GEAR_BACK[0] and frame.plant_story < GEAR_BACK[1])
 CAPPED_WEAPONS = {chapter: tuple(dict.fromkeys(slot for kind, slot, _ in table.values()
                                                if kind == "weapon" and slot not in STASH_WEAPONS[chapter]))
                   for chapter, table in GRANTS.items()}
@@ -361,6 +372,18 @@ class Game:
         self.mem: mgs2mem.Mgs2 | None = None
         self.next_attach = 0.0
         self.razor: mgs2mem.RazorName | None = None   # the pickup name; None if it couldn't be set up
+        # Safe grants (ASI plugin, #5): while the plugin applies grant batches, writes are
+        # queued and commit() hands them over as one batch, applied at one point in the
+        # game's frame. Reads made while building a batch are sent along as the values the
+        # writes expect; reads of an address the batch already writes return the queued
+        # value, as direct writes would.
+        self.link: "plugin_link.PluginLink | None" = None
+        self.stage = ""
+        self.install: str | None = None   # the running game's folder (for the setup check)
+        self.ops: list[tuple[int, int, int, int, int | None]] = []
+        self.overlay: dict[tuple[int, int], int] = {}
+        self.reads: dict[tuple[int, int], int] = {}
+        self.pending_id: int | None = None
 
     def attached(self) -> bool:
         if self.mem is None and time.time() >= self.next_attach:
@@ -375,13 +398,13 @@ class Game:
             except Exception as e:
                 self.razor = None
                 logger.warning(f"Pickup names disabled (every AP spot will say Razor): {e}")
-            try:                    # the running game's folder: is it patched?
+            try:                    # the running game's folder: plugin and patched scripts in place?
                 exe = mgs2mem.winmodules.main_module_path(self.mem.pm.process_handle)
-                if exe and not ap_patch.is_patched(os.path.dirname(exe)):
-                    logger.warning("MGS2 isn't patched for Archipelago: close the game, type /patch, "
-                                   "then start it again.")
+                self.install = os.path.dirname(exe) if exe else None
+                for problem in (ap_patch.setup_problems(self.install) if self.install else []):
+                    logger.warning(problem)
             except Exception:
-                pass
+                self.install = None
         return self.mem is not None
 
     def detach(self) -> None:
@@ -390,6 +413,8 @@ class Game:
         self.mem = None
         self.razor = None              # its buffer died with the process
         self.next_attach = time.time() + 3
+        self.discard()
+        self.pending_id = None
 
     def release_name(self) -> None:
         """Client closing: give the game its own RAZOR name back."""
@@ -407,25 +432,99 @@ class Game:
 
     def write_varbuf(self, offset: int, fmt: str, value: int) -> None:
         data = struct.pack(fmt, value)
+        if self.batching():
+            self._queue(plugin_link.BASE_VARBUF, offset, len(data), value)
+            return
         self.mem.pm.write_bytes(self.mem.varbuf() + offset, data, len(data))
 
-    def mark_collected(self, flag: int) -> None:
-        """Set a location's flag the way a pickup does (the area-load counter, >= 0x80)."""
-        counter = self.mem.pm.read_bytes(self.mem.player_struct() + LOAD_COUNTER, 1)[0] | 0x80
-        self.write_varbuf(flag, "<B", counter)
+    def mark_collected(self, flag: int) -> int:
+        """Mark a spot as had in this save (>= 0x80, like a pickup) without picking it up.
+        A pickup writes the area-load counter | 0x80; this flips bit 6 of that, so a marker
+        that still spawns there (after a Continue) and is picked up changes the value, and
+        the client can say it was already collected (2026-12-05: it was silent). Returns the
+        value written."""
+        value = (self.mem.pm.read_bytes(self.mem.player_struct() + LOAD_COUNTER, 1)[0] | 0x80) ^ 0x40
+        self.write_varbuf(flag, "<B", value)
+        return value
 
-    # inventory
+    def mark_hidden(self, flag: int) -> None:
+        """Stop an already-checked spot's marker spawning, without it counting as picked up here."""
+        self.write_varbuf(flag, "<B", HIDDEN)
+
+    # inventory (offsets from the inventory struct, as mgs2mem computes its addresses)
+    @staticmethod
+    def _inventory_offset(name: str, weapon: bool, maximum: bool) -> int:
+        o = mgs2mem.offsets
+        table, base = (o.WEAPONS, o.BASE_WEAPON_OFFSET) if weapon else (o.ITEMS, o.BASE_ITEM_OFFSET)
+        return base + table[name] + ((o.WEAPON_MAX_DIFF if weapon else o.ITEM_MAX_DIFF) if maximum else 0)
+
+    def _read16(self, name: str, weapon: bool, maximum: bool) -> int:
+        value = self.mem.get_max(name, weapon) if maximum else self.mem.get_count(name, weapon)
+        if self.batching():
+            key = (plugin_link.BASE_INVENTORY, self._inventory_offset(name, weapon, maximum))
+            if key in self.overlay:
+                return self.overlay[key]
+            self.reads[key] = value
+        return value
+
+    def _write16(self, name: str, value: int, weapon: bool, maximum: bool) -> None:
+        if self.batching():
+            self._queue(plugin_link.BASE_INVENTORY, self._inventory_offset(name, weapon, maximum), 2, value)
+        elif maximum:
+            self.mem.set_max(name, value, weapon)
+        else:
+            self.mem.set_count(name, value, weapon)
+
     def count(self, name: str, weapon: bool) -> int:
-        return self.mem.get_count(name, weapon)
+        return self._read16(name, weapon, False)
 
     def set_count(self, name: str, value: int, weapon: bool) -> None:
-        self.mem.set_count(name, value, weapon)
+        self._write16(name, value, weapon, False)
 
     def max(self, name: str, weapon: bool) -> int:
-        return self.mem.get_max(name, weapon)
+        return self._read16(name, weapon, True)
 
     def set_max(self, name: str, value: int, weapon: bool) -> None:
-        self.mem.set_max(name, value, weapon)
+        self._write16(name, value, weapon, True)
+
+    # batches (safe grants)
+    def batching(self) -> bool:
+        return self.link is not None
+
+    def _queue(self, base: int, offset: int, size: int, value: int) -> None:
+        key = (base, offset)
+        expected = None if key in self.overlay else self.reads.get(key)
+        self.ops.append((base, offset, size, value, expected))
+        self.overlay[key] = value
+
+    def discard(self) -> None:
+        """Drop writes queued but not committed (a tick that ended early)."""
+        self.ops, self.overlay, self.reads = [], {}, {}
+
+    async def commit(self) -> bool:
+        """Apply the queued writes. Directly-written (no plugin) or nothing queued: True.
+        With the plugin: True once it applied the batch; False if it rejected it (a value
+        changed or the area did: redo it next tick) or it's still pending after a while
+        (pending_id stays set, and nothing more is written until it resolves)."""
+        if not self.batching() or not self.ops:
+            self.discard()
+            return True
+        ops = self.ops
+        self.discard()
+        batch_id = self.link.submit(ops, self.stage)
+        if batch_id is None:
+            return False
+        self.pending_id = batch_id
+        deadline = time.time() + 1.5
+        while time.time() < deadline:
+            status = self.link.batch_status(batch_id)
+            if status != "pending":
+                self.pending_id = None
+                if status == "rejected":
+                    detail(f"  (game write batch {batch_id} not applied; redoing it)")
+                return status == "applied"
+            await asyncio.sleep(0.01)
+        return False
 
 
 class Frame:
@@ -444,6 +543,7 @@ class Frame:
         self.save_id = self.varbuf[SAVE_ID_SLOT]          # 0 on saves from before local grants
 
     def flag(self, offset: int) -> bool:
+        """Picked up in this save (a hidden spot, HIDDEN, doesn't count)."""
         return self.varbuf[offset] >= 0x80
 
 
@@ -467,10 +567,15 @@ def flush_stash(game: Game, chapter: int) -> None:
             continue
         stash = game.max(w, True)          # read before writing current
         if stash >= ANTI_CLAMP_MAX:        # a stash is always below it (asserted when stashing)
+            if stash > ANTI_CLAMP_MAX:     # saves from before the cap: max raised to fit (SOCOM 348)
+                game.set_max(w, ANTI_CLAMP_MAX, True)
+                if current > ANTI_CLAMP_MAX:
+                    game.set_count(w, ANTI_CLAMP_MAX, True)
             continue
+        new = min(current + stash, ANTI_CLAMP_MAX)
         game.set_max(w, ANTI_CLAMP_MAX, True)
-        game.set_count(w, current + stash, True)
-        detail(f"  {w}: now owned, added {stash} stashed rounds -> {current + stash}")
+        game.set_count(w, new, True)
+        detail(f"  {w}: now owned, added {stash} stashed rounds -> {new}")
     # Saves from before WEAPON_CAP carry a max of 300 on these; bring them down.
     for w in CAPPED_WEAPONS[chapter]:
         if game.max(w, True) > WEAPON_CAP:
@@ -519,15 +624,14 @@ def apply_grant(game: Game, item_name: str, chapter: int, copies: int = 1) -> st
     if kind == "weapon":
         current = game.count(slot, True)
         if current == NOT_HELD:
+            # A max >= ANTI_CLAMP_MAX is a real max (an owned gun's), not ammo waiting for it.
             stash = game.max(slot, True) if slot in STASH_WEAPONS[chapter] else 0
+            stash = stash if stash < ANTI_CLAMP_MAX else 0
             game.set_max(slot, ANTI_CLAMP_MAX, True)
-            game.set_count(slot, amount + stash, True)
+            game.set_count(slot, min(amount + stash, ANTI_CLAMP_MAX), True)
             return f"{slot}: granted with {amount}" + (f" + {stash} stashed" if stash else "")
-        new = current + amount
-        if game.max(slot, True) < new:
-            game.set_max(slot, max(new, ANTI_CLAMP_MAX), True)
-        game.set_count(slot, new, True)
-        return f"{slot}: already held, +{amount} -> {new}"
+        new, capped = add_ammo(game, slot, current, amount)
+        return f"{slot}: already held, +{amount} -> {new}{capped}"
 
     if kind == "ammo":
         current = game.count(slot, True)
@@ -537,144 +641,42 @@ def apply_grant(game: Game, item_name: str, chapter: int, copies: int = 1) -> st
                 return f"{slot} ammo: stash would reach {stash}, skipped"
             game.set_max(slot, stash, True)
             return f"{slot} ammo: weapon not held, stashed -> {stash} pending"
-        new = current + amount
-        if game.max(slot, True) < new:
-            game.set_max(slot, max(new, ANTI_CLAMP_MAX), True)
-        game.set_count(slot, new, True)
-        return f"{slot} ammo: +{amount} -> {new}"
+        new, capped = add_ammo(game, slot, current, amount)
+        return f"{slot} ammo: +{amount} -> {new}{capped}"
 
     current = game.count(slot, False)
     if current == NOT_HELD:
         current = 0
-    new = max(current, amount) if kind == "unique" else current + amount
-    wanted = max(new, ITEM_MAX.get(slot, 0))
-    if game.max(slot, False) < wanted:
+    cap = ITEM_MAX.get(slot)
+    if kind == "unique":
+        new = max(current, amount)
+    else:
+        new = current + amount if cap is None else min(current + amount, cap)
+    wanted = new if cap is None else cap
+    if game.max(slot, False) < wanted or (cap is not None and game.max(slot, False) > cap):
         game.set_max(slot, wanted, False)
     game.set_count(slot, new, False)
-    return f"{slot}: {current} -> {new}"
+    return f"{slot}: {current} -> {new}" + (" (at the cap)" if cap is not None and current + amount > cap else "")
 
 
-# --------------------------------------------------------------------------- spot positions
+def add_ammo(game: Game, slot: str, current: int, amount: int) -> tuple[int, str]:
+    """Add rounds to an owned gun, up to ANTI_CLAMP_MAX (which is also its max). Returns the
+    new count and a note if the cap cut it. Before 2026-12-05 the max was raised to fit, so
+    an older save can be above the cap: the next grant brings it back down."""
+    new = min(current + amount, ANTI_CLAMP_MAX)
+    if game.max(slot, True) != ANTI_CLAMP_MAX:
+        game.set_max(slot, ANTI_CLAMP_MAX, True)
+    game.set_count(slot, new, True)
+    return new, " (at the cap)" if current + amount > ANTI_CLAMP_MAX else ""
 
-def floor_distance(a, b) -> float:
-    """Distance across the floor (x and y only). Heights vary by spot (a shelf vs. the
-    floor), so height is reported separately and only used to rule out other levels."""
-    return math.hypot(a[0] - b[0], a[2] - b[2])
-
-
-def nearest_spots(manifest: list[dict], frame: Frame, position: tuple[int, int, int],
-                  uncollected_only: bool = False) -> list[tuple[float, int, dict, list[int]]]:
-    """Razor spots in the current stage, nearest first: (floor distance, height difference
-    (spot minus you), manifest row, the spot's nearest [x, height, y])."""
-    out = []
-    for m in manifest:
-        points = m.get("positions", {}).get(frame.stage)
-        if not points or (uncollected_only and frame.flag(m["flag"])):
-            continue
-        point = min(points, key=lambda p: floor_distance(p, position))
-        out.append((floor_distance(point, position), point[1] - position[1], m, point))
-    out.sort(key=lambda t: t[0])
-    return out
-
-
-# Pickup naming (CLIENT_DESIGN.md, Presentation). Off for now (owner's call, 2026-11-27):
-# every AP spot says ARCHIPELAGO ITEM while connected (RAZOR when not: a connection light).
-# True turns the per-spot real names back on (own items by name, nearest-spot matching below).
-REAL_PICKUP_NAMES = False
-# Tuned from /nearest readings: standing at a spot reads ~550-1100 across the floor;
-# side-by-side lockers are 1000 apart.
-NAME_RANGE = 1500          # the nearest spot must be this close (floor distance) to be named
-NAME_CLEAR_RATIO = 1.5     # ...and the next spot with a different name at least this much farther
-NAME_LEVEL_GAP = 3000      # spots this far above/below you are on another level: ignored
-# The pickup message keeps reading the name while it's on screen, so once the named spot
-# is picked up its name stays put (2026-11-27: switching straight to the next spot made
-# the message read ARCHIPELAGO ITEM). It's released early as soon as another spot is
-# nearer to you than the one just picked up (two quick pickups both showed the first
-# name with a plain timer), and at the latest after this long.
-NAME_HOLD_SECONDS = 6.0
-
-
-def spot_distance(m: dict, frame: Frame, position: tuple[int, int, int]) -> float:
-    """Floor distance from you to a manifest spot's nearest position in this stage."""
-    points = m.get("positions", {}).get(frame.stage)
-    return min(floor_distance(p, position) for p in points) if points else math.inf
-
-
-class PickupNamer:
-    """Decides the pickup name each tick, including holding it while a message shows."""
-
-    def __init__(self):
-        self.held: dict | None = None      # spot just picked up; the name stays while its message shows
-        self.hold_until = 0.0
-        self.stage: str | None = None
-        self.collected: set[int] = set()   # flags of this stage's spots already collected
-        self.why = ""                      # reason for the current decision (/namelog)
-
-    def update(self, ctx: "MGS2Context", frame: Frame, position: tuple[int, int, int] | None,
-               now: float, own_save: bool) -> str | None:
-        """The name to show now, or None to leave the current one as it is."""
-        if not own_save or position is None:
-            self.held, self.stage = None, None
-            self.why = "not this seed's save, or not in gameplay"
-            return REMOTE_NAME
-
-        # Any spot in this area picked up since the last tick? Its message is showing now
-        # with whatever name was set, even ARCHIPELAGO ITEM, so freeze that name.
-        here = [m for m in ctx.manifest if frame.stage in m.get("positions", {})]
-        collected = {m["flag"] for m in here if frame.flag(m["flag"])}
-        if frame.stage == self.stage:
-            new = [m for m in here if m["flag"] in collected - self.collected]
-            if new:
-                self.held = min(new, key=lambda m: spot_distance(m, frame, position))
-                self.hold_until = now + NAME_HOLD_SECONDS
-        else:
-            self.held = None               # entering an area: nothing was just picked up here
-        self.stage, self.collected = frame.stage, collected
-
-        name, spot, nearest, why = choose_pickup_name(ctx, frame, position)
-        if self.held is not None and now < self.hold_until:
-            # Keep the name until you're in range of another uncollected spot that's nearer
-            # than the one just picked up. Then move on, even to ARCHIPELAGO ITEM when that
-            # spot is unclear: neutral beats a wrong name.
-            held_distance = spot_distance(self.held, frame, position)
-            if nearest > NAME_RANGE or nearest >= held_distance:
-                self.why = f"holding for {self.held['location']} ({held_distance:.0f} away)"
-                return None
-        self.held, self.why = None, why
-        return name
-
-
-def choose_pickup_name(ctx: "MGS2Context", frame: Frame,
-                       position: tuple[int, int, int]) -> tuple[str, dict | None, float, str]:
-    """(name, the spot it names or None, floor distance to the nearest uncollected spot on
-    your level, why) for the spot you're about to pick up. The name is REMOTE_NAME when no
-    spot is clearly the one."""
-    spots = [s for s in nearest_spots(ctx.manifest, frame, position, uncollected_only=True)
-             if abs(s[1]) <= NAME_LEVEL_GAP]
-    if not spots:
-        return REMOTE_NAME, None, math.inf, "no uncollected spot on this level"
-    nearest = spots[0][0]
-    if nearest > NAME_RANGE:
-        return REMOTE_NAME, None, nearest, f"nearest spot {nearest:.0f} away (> {NAME_RANGE})"
-    name = ctx.pickup_name(spots[0][2])
-    for distance, _, m, _ in spots[1:]:
-        if distance >= nearest * NAME_CLEAR_RATIO:
-            break
-        if ctx.pickup_name(m) != name:   # two different spots about equally close: don't guess
-            return (REMOTE_NAME, None, nearest,
-                    f"unclear: {spots[0][2]['location']} {nearest:.0f} vs {m['location']} {distance:.0f}")
-    return name, spots[0][2], nearest, f"{spots[0][2]['location']} at {nearest:.0f}"
-
-
-# --------------------------------------------------------------------------- AP context
 
 class MGS2CommandProcessor(ClientCommandProcessor):
     def _cmd_patch(self, folder: str = "") -> bool:
-        """Patch MGS2 for Archipelago (close the game first). Optionally give the MGS2 folder."""
+        """Prepare MGS2 for Archipelago: patched scripts for the plugin (close the game first). Optionally give the MGS2 folder."""
         return self._run_patcher("apply", folder)
 
     def _cmd_unpatch(self, folder: str = "") -> bool:
-        """Put MGS2's original files back (close the game first). Optionally give the MGS2 folder."""
+        """Remove the plugin's patched scripts so MGS2 plays unpatched (close the game first). Optionally give the MGS2 folder."""
         return self._run_patcher("restore", folder)
 
     # Take the rest of the line as typed: the default parsing treats backslashes in a
@@ -685,21 +687,28 @@ class MGS2CommandProcessor(ClientCommandProcessor):
     def _run_patcher(self, mode: str, folder: str) -> bool:
         ctx: MGS2Context = self.ctx
         if ctx.game_mem.attached():
-            self.output("Close MGS2 first: the patcher rewrites game files the game reads while running.")
+            self.output("Close MGS2 first: the plugin reads its patched scripts when the game starts.")
             return True
         install = folder.strip().strip('"') or ap_patch.find_install()
         if not install:
             self.output("Couldn't find MGS2 through Steam. Give its folder, e.g. "
                         r'/patch C:\Program Files (x86)\Steam\steamapps\common\MGS2')
             return True
-        self.output(("Patching" if mode == "apply" else "Restoring") + f" MGS2 in {install}...")
+        self.output(("Building the plugin's patched scripts" if mode == "apply" else "Removing them")
+                    + f" in {install}...")
         try:
             # The bundled manifest is what the client reads; only a checkout regenerates it.
             summary = ap_patch.run(mode, install, write_manifest=False, out=file_only)
         except BaseException as e:                      # the patcher raises SystemExit on problems
             self.output(f"{'Patching' if mode == 'apply' else 'Restoring'} failed: {e}")
             return True
-        self.output(summary + (" Start MGS2 now." if mode == "apply" else ""))
+        self.output(summary)
+        if mode == "apply":
+            problems = ap_patch.setup_problems(install)
+            for problem in problems:
+                logger.warning(problem)
+            if not problems:
+                self.output("Start MGS2 now.")
         return True
 
     def _cmd_debug(self) -> bool:
@@ -707,43 +716,6 @@ class MGS2CommandProcessor(ClientCommandProcessor):
         global DEBUG
         DEBUG = not DEBUG
         self.output(f"Detail messages {'shown' if DEBUG else 'hidden (still written to the log file)'}.")
-        return True
-
-    def _cmd_namelog(self) -> bool:
-        """Toggle logging of pickup-name changes (position and the reason for each name)."""
-        ctx: MGS2Context = self.ctx
-        ctx.name_log = not ctx.name_log
-        self.output(f"Pickup-name log {'on' if ctx.name_log else 'off'}.")
-        return True
-
-    def _cmd_nearest(self, count: str = "3") -> bool:
-        """Show your position and the nearest AP spots in this area (checks the coordinates)."""
-        ctx: MGS2Context = self.ctx
-        game = ctx.game_mem
-        if not game.attached():
-            self.output("Game not attached.")
-            return True
-        try:
-            frame = Frame(game)
-            position = game.mem.player_position()
-        except Exception as e:
-            self.output(f"read failed: {e}")
-            return True
-        n = int(count) if count.isdigit() else 3
-        self.output(f"stage {frame.stage}: position {position}")
-        showing = ("Razor (pickup names disabled)" if game.razor is None
-                   else game.razor.current or "RAZOR (not connected, or not this seed's save)")
-        self.output(f"  a pickup right now would say: {showing}")
-        spots = nearest_spots(ctx.manifest, frame, position)
-        if not spots:
-            self.output(f"  no AP spots with positions in {frame.stage}")
-        else:
-            self.output("     floor  height  spot")
-        for distance, height, m, point in spots[:n]:
-            state = "collected" if frame.flag(m["flag"]) else "uncollected"
-            name = ctx.pickup_name(m) if ctx.ready else "(connect to see names)"
-            self.output(f"  {distance:8.0f}  {height:+6d}  {m['location']}  at {tuple(point)}, {state}")
-            self.output(f"                    holds: {name}" + ("" if REAL_PICKUP_NAMES else "  (shown as ARCHIPELAGO ITEM)"))
         return True
 
     def _cmd_mgs2(self) -> bool:
@@ -784,6 +756,12 @@ class MGS2Context(CommonContext):
         for m in self.manifest:
             m["chapter"] = chapter_of(m["stage"])   # a flag is only read in a save of its chapter
         self.ready = False                    # connected + version ok + ids mapped
+        self.seed_version_blocked: str | None = None   # seed's apworld version when the client refused it
+        self.plugin_link = plugin_link.PluginLink()     # status and item messages for the ASI plugin's overlay
+        self.plugin_names: dict[int, str] | None = None  # last pickup-name table sent to the plugin
+        self.plugin_checked: list[tuple[int, int]] | None = None   # last checked-spot list sent
+        self.feed_items_seen: int | None = None         # items_received already shown (None: next packet is the baseline)
+        self.last_item_sound = 0.0
         self.fingerprint = 0
         self.location_id: dict[str, int] = {}  # manifest location -> AP id
         self.start_ids: dict[int, list[int]] = {}   # chapter -> AP ids of its Start checks
@@ -794,7 +772,6 @@ class MGS2Context(CommonContext):
         self._local_grants: dict[str, set[int]] | None = None   # save id -> location ids granted at pickup
         self.spoiler_logged_for: str | None = None   # seed the spoiler was written for (once per session)
         self.spoiler_pending = False
-        self.name_log = False                   # /namelog: log each pickup-name decision
         self.warned: set[str] = set()
 
     # Local grants (CLIENT_DESIGN.md, step 5): own items are given at pickup, even offline,
@@ -825,6 +802,14 @@ class MGS2Context(CommonContext):
                 self._local_grants = {}
         return self._local_grants.setdefault(str(save_id), set())
 
+    def received_index(self, code: int) -> int | None:
+        """Where our own item from location `code` is in the received list (None: not there,
+        e.g. another player's item, or offline with the list empty)."""
+        for index, item in enumerate(self.items_received):
+            if item.location == code and item.player == self.slot:
+                return index
+        return None
+
     def record_local_grant(self, save_id: int, code: int) -> None:
         self.granted_locally(save_id).add(code)
         os.makedirs(LOCAL_GRANTS_DIR, exist_ok=True)
@@ -852,6 +837,7 @@ class MGS2Context(CommonContext):
 
     async def disconnect(self, allow_autoreconnect: bool = False):
         self.ready = False
+        self.seed_version_blocked = None
         await super().disconnect(allow_autoreconnect)
 
     def log_spoiler(self) -> None:
@@ -877,14 +863,110 @@ class MGS2Context(CommonContext):
         server_seed_name; released Archipelago (0.6.7) only sets seed_name."""
         return getattr(self, "server_seed_name", None) or self.seed_name
 
+    def on_print_json(self, args: dict):
+        super().on_print_json(args)
+        try:
+            line = self.found_message(args)
+        except Exception:   # never let an overlay message break the client
+            line = None
+        if line:
+            self.plugin_link.push_message(line)
+
+    # On-screen item feed (plugin_link). Found/sent lines come from the server's ItemSend
+    # messages; received lines come from ReceivedItems, which every item arrives through
+    # (the server console's /send only broadcasts plain text, no ItemSend).
+
+    def _item_text(self, item: NetworkItem, receiver: int) -> str:
+        c = plugin_link.colour
+        return c(plugin_link.item_colour(item.flags)) + self.item_names.lookup_in_slot(item.item, receiver)
+
+    def _player_text(self, slot: int) -> str:
+        c = plugin_link.colour
+        return c("me" if slot == self.slot else "player") + self.player_names.get(slot, f"Player {slot}")
+
+    def _location_text(self, item: NetworkItem) -> str:
+        """ " (location)" in the finder's world, or "" (cheats and starting items have none)."""
+        if item.location is None or item.location < 0 or item.player <= 0:
+            return ""
+        c = plugin_link.colour
+        return (c("text") + " (" + c("location") + self.location_names.lookup_in_slot(item.location, item.player)
+                + c("text") + ")")
+
+    def found_message(self, args: dict) -> str | None:
+        """Line for an ItemSend where this slot found the item (its own or another
+        player's). None for everything else; received items are ReceivedItems' job."""
+        if args.get("type") != "ItemSend" or self.slot is None:
+            return None
+        item = args.get("item")
+        if item is None:
+            return None
+        if isinstance(item, dict):
+            item = NetworkItem(item["item"], item["location"], item["player"], item.get("flags", 0))
+        receiver = args.get("receiving")
+        if item.player != self.slot:
+            return None
+        c = plugin_link.colour
+        if receiver == self.slot:
+            return c("text") + "You found your " + self._item_text(item, receiver) + self._location_text(item)
+        return (c("text") + "Sent " + self._item_text(item, receiver) + c("text") + " to "
+                + self._player_text(receiver) + self._location_text(item))
+
+    def received_message(self, item: NetworkItem) -> str:
+        c = plugin_link.colour
+        return (c("text") + "Received " + self._item_text(item, self.slot) + c("text") + " from "
+                + self._player_text(item.player) + self._location_text(item))
+
+    def feed_received_items(self) -> None:
+        """After a ReceivedItems packet: a line for each item new since the last one, except
+        our own finds (found_message has those). The first packet of a connection is the
+        full list so far: it only sets the baseline, so old items aren't replayed."""
+        count = len(self.items_received)
+        if self.feed_items_seen is None or count < self.feed_items_seen:
+            self.feed_items_seen = count
+            return
+        new = [item for item in self.items_received[self.feed_items_seen:count] if item.player != self.slot]
+        for item in new:
+            self.plugin_link.push_message(self.received_message(item))
+        self.feed_items_seen = count
+        self.maybe_item_sound(new)
+
+    # Item-received sound (plugin, sound.cpp): for items from other players (and /send) of
+    # the classes set in the plugin's INI ([sound] classes, default progression + useful);
+    # our own pickups already make the game's pickup sound. At most one per
+    # ITEM_SOUND_COOLDOWN seconds, so a release or collect plays one, not dozens.
+    ITEM_SOUND_COOLDOWN = 1.5
+
+    def maybe_item_sound(self, items) -> None:
+        wanted = self.plugin_link.item_sound_classes()
+        if wanted is None or not items:
+            return
+        if wanted and not any(item.flags & wanted for item in items):
+            return
+        now = time.time()
+        if now - self.last_item_sound < self.ITEM_SOUND_COOLDOWN:
+            return
+        self.last_item_sound = now
+        self.plugin_link.play_sound()
+
     def on_package(self, cmd: str, args: dict):
         if cmd == "LocationInfo" and self.spoiler_pending:
             self.spoiler_pending = False
             self.log_spoiler()
             return
+        if cmd == "ReceivedItems":
+            try:
+                self.feed_received_items()
+            except Exception:   # never let an overlay message break the client
+                pass
+            return
         if cmd != "Connected":
             return
+        if self.plugin_link.plugin_mode() == plugin_link.MODE_VANILLA:
+            self.warn_red("MGS2 is running without its Archipelago patch, so the client won't change the game "
+                          "and nothing you do in it counts. Close the game, type /patch, and start it again.")
         self.ready = False
+        self.seed_version_blocked = None
+        self.feed_items_seen = None   # the next ReceivedItems is the full list: baseline only
         slot_data = args.get("slot_data") or {}
         version = slot_data.get("apworld_version")
         if version != APWORLD_VERSION:
@@ -892,6 +974,7 @@ class MGS2Context(CommonContext):
                    "Regenerate the seed with the current apworld.")
             if not self.ignore_version:
                 logger.error(msg + " Client will not touch the game. (--ignore-version to override)")
+                self.seed_version_blocked = str(version)
                 return
             logger.warning(msg + " Continuing because of --ignore-version.")
 
@@ -941,14 +1024,26 @@ class MGS2Context(CommonContext):
             asyncio.create_task(self.send_msgs([{"cmd": "LocationScouts", "create_as_hint": 0,
                                                  "locations": sorted(self.server_locations)}]))
 
-    def warn_once(self, key: str, msg: str) -> None:
+    def warn_once(self, key: str, msg: str, red: bool = False) -> None:
         if key not in self.warned:
             self.warned.add(key)
+            if red:
+                self.warn_red(msg)
+            else:
+                logger.warning(msg)
+
+    def warn_red(self, msg: str) -> None:
+        """A warning in red in the client window (plain log lines can't carry colour; the
+        UI's print_json can), and in the log file as usual."""
+        if self.ui:
+            logger.warning(msg, extra={"NoStream": True})
+            self.ui.print_json([{"text": msg, "type": "color", "color": "red"}])
+        else:
             logger.warning(msg)
 
     def make_gui(self):
         ui = super().make_gui()
-        ui.base_title = "MGS2 Client"
+        ui.base_title = "MGS2 Archipelago Client"
         return ui
 
 
@@ -957,25 +1052,32 @@ class MGS2Context(CommonContext):
 # Real items the game hands out that are not locations (resupplies, scripted supplies, mines):
 # (stages, inventory names or None for any, Plant story range or None, where they come from).
 # Anything else that arrives from the game is logged as an enemy drop or supply box.
+# (stages, item names or None for any, plant story range or None, log label, in-game label).
+# The in-game label, if any, also puts a line in the game's item feed, so a refill isn't
+# taken for an AP item (user's request, 2026-12-05). None for the Arsenal (the gear coming
+# back is a burst of lines) and the bridge Claymores (picked up one by one).
 GAME_SUPPLIES = [
-    ({"w11c"}, None, None, "the Fortune fight's resupply"),
-    ({"w20b", "w20c", "w20d"}, None, (0x76, 0x76), "the Fatman fight's supplies"),
-    ({"w31f"}, None, None, "the Vamp fight's supplies"),
-    ({"w31c"}, None, (0, 0x101), "the Vamp fight's supplies"),
-    ({"w32a", "w32b"}, None, None, "the Strut L sniping supplies"),
-    ({"w25a"}, None, None, "the Harrier fight's supplies"),
-    ({"w31a"}, {"Nikita (weapon)"}, None, "the Shell 2 Core Nikita Ammo resupply"),
-    ({"w25d"}, {"Card"}, None, "the KL bridge scene (Card 5 is kept so the Level 5 door can't strand you; "
-                               "the location check was sent separately)"),
-    ({"w24d"}, {"Book (weapon)"}, None, "the books that fall off the locker"),
-    ({"w21a", "w12c"}, {"Claymore (weapon)"}, None, "the Claymores placed on the bridge"),
+    ({"w11c"}, None, None, "the Fortune fight's resupply", "Fortune fight resupply"),
+    ({"w20b", "w20c", "w20d"}, None, (0x76, 0x76), "the Fatman fight's supplies", "Fatman fight supplies"),
+    ({"w31f"}, None, None, "the Vamp fight's supplies", "Vamp fight supplies"),
+    ({"w31c"}, None, (0, 0x101), "the Vamp fight's supplies", "Vamp fight supplies"),
+    ({"w32a", "w32b"}, None, None, "the Strut L sniping supplies", "sniping supplies"),
+    ({"w25a"}, None, None, "the Harrier fight's supplies", "Harrier fight supplies"),
+    ({"w31a"}, {"Nikita (weapon)"}, None, "the Shell 2 Core Nikita Ammo resupply", "Nikita Ammo refill"),
+    # Deck 2 Port: 15 USP rounds placed in the stage, respawned by a trap while you have
+    # fewer than 15 (not a spawn call, so not a location; 2026-12-04 run).
+    ({"w03a"}, {"USP (weapon)"}, None, "the Deck 2 Port USP Ammo resupply", "USP Ammo refill"),
+    ({"w24d"}, {"Book (weapon)"}, None, "the books that fall off the locker", None),
+    ({"w21a", "w12c"}, {"Claymore (weapon)"}, None, "the Claymores placed on the bridge", None),
     ({"w41a", "w42a", "w43a", "w44a", "w45a", "w46a", "w51a", "w61a"}, None, None,
-     "Arsenal Gear (your inventory coming back, or its supplies)"),
+     "Arsenal Gear (your inventory coming back, or its supplies)", None),
 ]
 
 
-def report_game_items(frame: Frame, before: dict[str, int], after: dict[str, int]) -> None:
-    """Log every item the game itself added since the last tick, so a supply isn't taken for a missed location."""
+def report_game_items(frame: Frame, before: dict[str, int], after: dict[str, int],
+                      link: "plugin_link.PluginLink | None" = None) -> None:
+    """Log every item the game itself added since the last tick, so a supply isn't taken for a
+    missed location; known refills also say so in the game's item feed."""
     for name, count in after.items():
         old = before.get(name)
         if name == RAZOR or old is None or count == NOT_HELD:
@@ -986,24 +1088,62 @@ def report_game_items(frame: Frame, before: dict[str, int], after: dict[str, int
             what = f"{name.replace(' (weapon)', '')} +{count - old}"
         else:
             continue
-        source = next((label for stages, names, story, label in GAME_SUPPLIES
-                       if frame.stage in stages and (names is None or name in names)
-                       and (story is None or story[0] <= frame.plant_story <= story[1])),
-                      "an enemy drop or a supply box")
+        source, in_game = next(((label, shown) for stages, names, story, label, shown in GAME_SUPPLIES
+                                if frame.stage in stages and (names is None or name in names)
+                                and (story is None or story[0] <= frame.plant_story <= story[1])),
+                               ("an enemy drop or a supply box", None))
         logger.info(f"FROM GAME {what}: {source}. A real item, not a location check.")
+        if in_game and link is not None:
+            c = plugin_link.colour
+            link.push_message(c("filler") + what + c("text") + f" - {in_game}, not an Archipelago item")
 
 
 async def game_loop(ctx: MGS2Context) -> None:
     game = ctx.game_mem
     last_stage = None
+    last_story = None                   # TEMP (Vamp reward test, 2026-12-03): log story changes
     stable_since = 0.0
     flag_state: dict[str, bool] = {}    # manifest location -> its flag last tick (None before the first read)
+    flag_value: dict[str, int] = {}     # manifest location -> its raw flag byte last tick
+    # A save loaded from the title screen: items it gets in its first grant pass are ones it
+    # was missing (received after it was made, or found in another save); say so once done.
+    loaded_save = False
+    caught_up = 0
     first_frame = True
+    from_gameplay = False               # this stage was entered from another game stage (not the title / a save load)
     last_inventory: dict[str, int] | None = None   # inventory at the end of the last tick, after our own writes
-    namer = PickupNamer()               # which name the Razor shows (CLIENT_DESIGN.md, Presentation)
+    link = ctx.plugin_link              # status for the ASI plugin's on-screen label
+
+    def heartbeat() -> None:
+        """Connection state and heartbeat for the plugin. The plugin takes 3 s without one as
+        "client not running", so long loops call it too (a full replay of ~200 items took
+        4 s and flashed the "connect the client" notice, 2026-12-04)."""
+        live = ctx.server_live()
+        if live and ctx.ready:
+            link.update(APWORLD_VERSION, plugin_link.CONNECTED, ctx.username or "")
+        elif live and ctx.seed_version_blocked is not None:
+            link.update(APWORLD_VERSION, plugin_link.SEED_MISMATCH, ctx.username or "", ctx.seed_version_blocked)
+        else:
+            link.update(APWORLD_VERSION, plugin_link.NOT_CONNECTED, "")
+
+    next_setup_check = 0.0
 
     while not ctx.exit_event.is_set():
         await asyncio.sleep(POLL_SECONDS)
+        heartbeat()
+        # Setup problems (e.g. patched scripts from another apworld version) also go to the
+        # game's item feed, every minute while they last: the player may not be looking at
+        # the client (user's request, 2026-12-06).
+        if game.mem is not None and game.install and time.time() >= next_setup_check:
+            next_setup_check = time.time() + SETUP_WARN_SECONDS
+            try:
+                problems = ap_patch.setup_problems(game.install)
+                if any("/patch" in p for p in problems):     # short: one feed line
+                    ctx.plugin_link.push_message(plugin_link.colour("trap") + "This game needs a new patch"
+                                                 + plugin_link.colour("text")
+                                                 + " - close it and type /patch in the MGS2 Archipelago Client")
+            except Exception:
+                pass
         if not game.attached():
             continue
         try:
@@ -1019,10 +1159,22 @@ async def game_loop(ctx: MGS2Context) -> None:
 
         now = time.time()
         if frame.stage != last_stage:
+            from_gameplay = not (last_stage is None or last_stage == "" or last_stage.startswith("n_"))
+            if not from_gameplay:
+                loaded_save, caught_up = True, 0        # from the title screen (or the client just started)
             detail(f"[stage {frame.stage}] story {frame.story}")
             last_stage, stable_since = frame.stage, now
+        if (frame.story, frame.plant_story) != last_story:
+            # TEMP (Vamp reward test): when does the story move around the Vamp fight?
+            logger.info(f"STORY {frame.stage}: story {frame.story}, plant story {frame.plant_story:#x}")
+            last_story = (frame.story, frame.plant_story)
         gameplay = frame.chapter is not None
         stable = gameplay and now - stable_since >= STABLE_SECONDS
+        # Boss/event flags are written only when the event happens (not as an area loads), so
+        # they count from the first tick after a stage change, unless the stage came from the
+        # title screen (a save loading). Olga's gift runs ~1.3 s into w00c, inside STABLE_SECONDS
+        # (2026-12-06: refighting her said nothing).
+        event_live = stable or (gameplay and from_gameplay and now > stable_since)
         if not stable:
             last_inventory = None   # stage loads, saves loading, Arsenal confiscation: start a fresh baseline
 
@@ -1030,6 +1182,53 @@ async def game_loop(ctx: MGS2Context) -> None:
         # server connection is live and this save belongs to the connected seed; otherwise
         # the game's own RAZOR. It's exe data, not stage data, so writing it during loads
         # is fine.
+        # Exact pickup names (ASI plugin): each marker gets its location's name as it spawns,
+        # from this table (flag -> name). Sent as soon as the client is connected, title
+        # screen included, for this seed's saves and brand-new ones (fingerprint 0: a new
+        # game only gets its fingerprint a few seconds into the first area, after that
+        # area's pickups spawned; 0.9.0 test). A save from another seed clears it, and the
+        # plugin then leaves the pickups on the Razor name below (RAZOR = not connected).
+        try:
+            names_ok = ctx.ready and ctx.server_live() and frame.fingerprint in (0, ctx.fingerprint)
+            done = ctx.checked_locations | ctx.locations_checked
+            # Already-checked spots keep their plain name (a "COLLECTED:" prefix was tried and
+            # dropped, 2026-12-05): picking one up again says so in the item feed instead.
+            names = ({m["flag"]: ctx.pickup_name(m)
+                      for m in ctx.manifest
+                      if m.get("razor") and m["location"] in ctx.location_id} if names_ok else {})
+            if names != ctx.plugin_names:
+                ctx.plugin_link.write_names(names)
+                ctx.plugin_names = names
+                if names:
+                    detail(f"Sent {len(names)} pickup names to the plugin.")
+            # Spots already checked: the plugin hides them as each area loads, so they don't
+            # spawn in a new playthrough, first area included (the spot-hiding step below is
+            # the fallback, from the next area load on).
+            checked = (sorted((m["flag"], m["chapter"]) for m in ctx.manifest
+                              if m.get("razor") and m["chapter"] and ctx.location_id.get(m["location"]) in done)
+                       if names_ok else [])
+            if checked != ctx.plugin_checked:
+                ctx.plugin_link.write_checked(ctx.fingerprint, checked)
+                ctx.plugin_checked = checked
+        except Exception as e:
+            ctx.warn_once(f"plugin-names-{type(e).__name__}", f"pickup names for the plugin failed ({e})")
+
+        # Unpatched game (the plugin says normal MGS2, or isn't running): change nothing in
+        # it. Otherwise a normal playthrough would get this seed's fingerprint and its items.
+        mode = ctx.plugin_link.plugin_mode()
+        if mode != plugin_link.MODE_ARCHIPELAGO:
+            if mode == plugin_link.MODE_VANILLA:    # 0: starting up, or no plugin (warned at attach)
+                ctx.warn_once("not-patched", "The game isn't patched for Archipelago, so the client won't change "
+                              "it. Close the game, type /patch, and start it again.", red=True)
+            if game.razor is not None:
+                try:
+                    game.razor.restore()        # its own RAZOR name, as in an unmodified game
+                except Exception:
+                    pass
+            last_inventory = None
+            continue
+        ctx.warned.discard("not-patched")    # warn again if it happens again later
+
         if game.razor is not None:
             try:
                 linked = ctx.ready and ctx.server_live() and frame.fingerprint == ctx.fingerprint
@@ -1037,28 +1236,27 @@ async def game_loop(ctx: MGS2Context) -> None:
                     # Only report the connection itself; another seed's save has its own warning.
                     if game.razor.restore() and not (ctx.ready and ctx.server_live()):
                         logger.info("Not connected to Archipelago. Pickups are kept and sent when you reconnect.")
-                    namer = PickupNamer()
-                elif not REAL_PICKUP_NAMES:
-                    if game.razor.set(REMOTE_NAME):
-                        logger.info("Connected to Archipelago.")
-                else:
-                    own_save = stable
-                    position = game.mem.player_position() if own_save else None
-                    was_held = namer.held
-                    name = namer.update(ctx, frame, position, now, own_save)
-                    changed = name is not None and game.razor.set(name)
-                    if ctx.name_log and namer.held is not None and namer.held is not was_held:
-                        logger.info(f"[names] picked up {namer.held['location']}: keeping "
-                                    f"{game.razor.current!r} at {position}")
-                    elif ctx.name_log and changed:
-                        logger.info(f"[names] now {name!r} at {position}: {namer.why}")
+                elif game.razor.set(REMOTE_NAME):
+                    # The shared name; the plugin gives each marker its exact name as it spawns.
+                    logger.info("Connected to Archipelago.")
             except Exception as e:
                 ctx.warn_once(f"name-{type(e).__name__}", f"pickup name update failed ({e}); retrying")
+
+        # Safe grants: queue writes for the plugin while it applies them (else write directly).
+        game.discard()
+        game.link = ctx.plugin_link if ctx.plugin_link.grants_capable() else None
+        game.stage = frame.stage
+        if game.pending_id is not None:
+            status = ctx.plugin_link.batch_status(game.pending_id)
+            if status == "pending":
+                last_inventory = None       # it may land between our reads: fresh baseline after
+                continue
+            game.pending_id = None
 
         try:
             # Items the game handed out since the last tick (our own writes are in the baseline).
             if stable and ctx.ready and last_inventory is not None and frame.fingerprint == ctx.fingerprint:
-                report_game_items(frame, last_inventory, game.mem.snapshot())
+                report_game_items(frame, last_inventory, game.mem.snapshot(), ctx.plugin_link)
 
             # The patch already resets the Razor on pickup (max 50); this only tops up old
             # saves. Never write mid-load: a write during a transition is a crash suspect.
@@ -1067,6 +1265,9 @@ async def game_loop(ctx: MGS2Context) -> None:
                     game.set_max(RAZOR, RAZOR_MAX, False)
                 if 0 < game.count(RAZOR, False) < NOT_HELD:
                     game.set_count(RAZOR, 0, False)
+                if not await game.commit():
+                    last_inventory = None
+                    continue
 
             if not ctx.ready:
                 continue
@@ -1082,6 +1283,8 @@ async def game_loop(ctx: MGS2Context) -> None:
                 reset_stash(game, frame.chapter)
                 game.write_varbuf(CHAPTER_SLOT, "<B", frame.chapter)
                 game.write_varbuf(FINGERPRINT, "<I", ctx.fingerprint)
+                if not await game.commit():
+                    continue
                 logger.info(f"New {CHAPTER_NAME[frame.chapter]} game started on this seed. "
                             f"Save after entering another area to keep it.")
                 detail(f"  fingerprint written, N = {frame.n}.")
@@ -1091,10 +1294,13 @@ async def game_loop(ctx: MGS2Context) -> None:
             if stable and frame.save_chapter != frame.chapter:
                 if frame.save_chapter == 0:                 # older client: N is already this chapter's
                     game.write_varbuf(CHAPTER_SLOT, "<B", frame.chapter)
+                    await game.commit()
                     continue
                 reset_stash(game, frame.chapter)
                 game.write_varbuf(N_SLOT, "<H", 0)
                 game.write_varbuf(CHAPTER_SLOT, "<B", frame.chapter)
+                if not await game.commit():
+                    continue
                 logger.info(f"Save moved from the {CHAPTER_NAME.get(frame.save_chapter, '?')} to the "
                             f"{CHAPTER_NAME[frame.chapter]}: replaying received items for it.")
                 continue
@@ -1104,8 +1310,38 @@ async def game_loop(ctx: MGS2Context) -> None:
                 if stable:
                     save_id = random.randint(1, 255)
                     game.write_varbuf(SAVE_ID_SLOT, "<B", save_id)
+                    if not await game.commit():
+                        continue
                     detail(f"Save id {save_id} assigned (used to avoid granting an item twice).")
                 continue                                    # re-read next tick
+
+            # --- spots already checked (in another save of this chapter, or before a reload):
+            # hide them in this save so their markers don't spawn again (from the next area
+            # load: markers already in this area stay). The plugin does the same as each area
+            # loads; this is the fallback. HIDDEN, not a pickup's value: the item still comes
+            # from the server's copy if this save hasn't had it (2026-12-04: an older save had
+            # its later finds hidden as "picked up" and never got them, e.g. the Nikita).
+            if stable and not confiscated(frame):
+                done = ctx.checked_locations | ctx.locations_checked
+                hide = [m for m in ctx.manifest
+                        if m["chapter"] == frame.save_chapter and m.get("razor")
+                        and ctx.location_id.get(m["location"]) in done and frame.varbuf[m["flag"]] == 0]
+                if hide:
+                    hidden = 0
+                    for start in range(0, len(hide), 60):      # a grant batch holds up to 64 writes
+                        chunk = hide[start:start + 60]
+                        for m in chunk:
+                            game.mark_hidden(m["flag"])
+                        if not await game.commit():
+                            last_inventory = None
+                            break
+                        for m in chunk:
+                            flag_state[m["location"]] = False   # hidden is not picked up
+                        hidden += len(chunk)
+                    if hidden:
+                        detail(f"{hidden} spot(s) already checked hidden in this save "
+                               f"(their markers won't spawn again).")
+                    continue                                    # re-read next tick
 
             # --- checks (only for the chapter this save is in)
             tanker = frame.save_chapter == TANKER
@@ -1122,24 +1358,72 @@ async def game_loop(ctx: MGS2Context) -> None:
                 now_set = frame.flag(m["flag"])
                 was_set = flag_state.get(m["location"])
                 flag_state[m["location"]] = now_set
+                raw = frame.varbuf[m["flag"]]
+                old_raw = flag_value.get(m["location"])
+                flag_value[m["location"]] = raw
                 if not now_set:
                     continue
                 code = ctx.location_id[m["location"]]
                 already = code in ctx.locations_checked or code in ctx.checked_locations
-                if not first_frame and was_set is False:          # picked up just now
+                live = stable if m.get("razor") else event_live
+                if (was_set and old_raw is not None and old_raw >= 0x80
+                        and raw != old_raw and live and not first_frame and already):
+                    # A marker for a spot this save already has (it respawned after a
+                    # Continue) was picked up, or a boss/event this save already has (the
+                    # grants marked its flag) happened again (an older save, refought):
+                    # its flag is only written when the event happens. Nothing to give, but
+                    # say so.
+                    logger.info(f"ALREADY CHECKED {m['location']}: "
+                                + ("picked up again" if m.get("razor") else "happened again")
+                                + ", not granted again")
+                    c = plugin_link.colour
+                    ctx.plugin_link.push_message(
+                        c("text") + "Already collected " + c("location") + m["location"]
+                        + c("text") + " - not granted again")
+                    continue
+                # Picked up just now. An already-checked spot only counts while stable: the
+                # plugin marks those collected as an area loads, which isn't a pickup (their
+                # items come from the server's copy either way). New spots always count.
+                if not first_frame and was_set is False and (live or not already):
+                    give_now = True
                     if already:
-                        logger.info(f"ALREADY CHECKED {m['location']}: picked up again after a reload, "
-                                    f"so no new item is sent")
+                        # Spots hidden as an area loads can still spawn after a Continue (it
+                        # restores the save data from before the area loaded) or if they were
+                        # already out. Give the item only if this save hasn't had the server's
+                        # copy yet (its index is at or past N); otherwise it's already in the
+                        # inventory. Unknown (offline): the grants section gives it later.
+                        index = ctx.received_index(code)
+                        # An item for the other chapter never comes to this save (its save
+                        # gets it), so for this save it's "not granted again" too.
+                        item = ctx.local_items.get(code)
+                        entry = grant_entry(ctx.item_names.lookup_in_game(item, GAME)) if item is not None else None
+                        other_chapter = entry is not None and entry[0] != frame.save_chapter
+                        give_now = index is not None and index >= frame.n and not other_chapter
+                        logger.info(f"ALREADY CHECKED {m['location']}: "
+                                    + ("picked up again" if m.get("razor") else "happened again")
+                                    + (" (this save hadn't had its item yet: given)" if give_now
+                                       else ", not granted again"))
+                        if not give_now:
+                            c = plugin_link.colour
+                            ctx.plugin_link.push_message(
+                                c("text") + "Already collected " + c("location") + m["location"]
+                                + c("text") + " - not granted again")
                     else:
                         detail(f"CHECK {m['location']}")
                     # One of our own items: give it now, even offline. (After a reload the
                     # save rolled back, N too, so the server's copy is processed again and
                     # skipped by the rule in the grants section.)
-                    name = ctx.local_grant_name(code, frame.save_chapter)
-                    if name and stable and frame.stage not in CONFISCATION_STAGES:
+                    name = ctx.local_grant_name(code, frame.save_chapter) if give_now else None
+                    if name and stable and not confiscated(frame):
                         line = apply_grant(game, name, frame.save_chapter)
-                        ctx.record_local_grant(frame.save_id, code)
-                        detail(f"LOCAL GRANT {name}: {line}")
+                        if await game.commit():
+                            ctx.record_local_grant(frame.save_id, code)
+                            detail(f"LOCAL GRANT {name}: {line}")
+                        else:
+                            # Not recorded as given at pickup, so the grants section gives
+                            # it from the server's copy instead.
+                            detail(f"LOCAL GRANT {name}: deferred to the server's copy")
+                            last_inventory = None
                 elif first_frame and not already:
                     # Set before the client started: picked up while it was closed. The
                     # item comes from the server (nothing was given at pickup).
@@ -1177,16 +1461,21 @@ async def game_loop(ctx: MGS2Context) -> None:
                 last_inventory = game.mem.snapshot()
                 continue
             chapter = frame.chapter                         # stable, so it equals the save's chapter
-            if n < len(received) and frame.stage in CONFISCATION_STAGES:
+            if n < len(received) and confiscated(frame):
                 # Raiden has no gear here; items wait (N doesn't move) until w43a hands it back.
                 ctx.warn_once(f"arsenal-hold-{len(received)}", f"Holding {len(received) - n} item(s) until "
                               f"the Arsenal gives your gear back.")
                 last_inventory = game.mem.snapshot()
                 continue
             flush_stash(game, chapter)
+            if not await game.commit():
+                last_inventory = None
+                continue
             skipped = 0
             replay_from_start = n == 0 and len(received) > 0   # new game, or a save moved to the other chapter
+            grant_failed = False
             while n < len(received):
+                heartbeat()
                 item = received[n]
                 name = ctx.item_names.lookup_in_game(item.item, GAME)
                 sender = ctx.player_names.get(item.player, f"player {item.player}")
@@ -1194,35 +1483,63 @@ async def game_loop(ctx: MGS2Context) -> None:
                 # One of our own items from a spot in this chapter: the flag says whether this
                 # save has the spot; the record says whether it was given at pickup.
                 row = ctx.location_row.get(item.location) if item.player == ctx.slot else None
+                marked = None
                 if row is not None and row["chapter"] == chapter and ctx.local_grant_name(item.location, chapter):
                     if frame.flag(row["flag"]) and item.location in ctx.granted_locally(frame.save_id):
                         line = "already given at pickup, skipped"
                     else:
                         line = apply_grant(game, name, chapter, copies)
                         if not frame.flag(row["flag"]):
-                            game.mark_collected(row["flag"])    # so the spot can't give it again
-                            # Our own write, not a pickup: without this the checks loop sees
-                            # the flag go unset -> set next tick and grants the item again
-                            # (2026-11-27: every replayed item in a fresh Plant game doubled).
-                            flag_state[row["location"]] = True
+                            marked_value = game.mark_collected(row["flag"])    # so the spot can't give it again
+                            marked = row["location"]
                             line += "; spot marked collected"
                 else:
                     line = apply_grant(game, name, chapter, copies)
+                game.write_varbuf(N_SLOT, "<H", n + 1)      # item and counter in one batch
+                if not await game.commit():
+                    last_inventory = None
+                    grant_failed = True
+                    break                                   # redo from this item next tick
                 n += 1
-                game.write_varbuf(N_SLOT, "<H", n)          # item first, counter second
+                if marked is not None:
+                    # Our own write, not a pickup: without this the checks loop sees the
+                    # flag go unset -> set next tick and grants the item again
+                    # (2026-11-27: every replayed item in a fresh Plant game doubled).
+                    flag_state[marked] = True
+                    flag_value[marked] = marked_value
                 entry = grant_entry(name)
                 if entry is None or entry[0] == chapter:
                     detail(f"GRANT #{n} {name} (from {sender}): {line}")
+                    if loaded_save and not replay_from_start and not line.startswith("already given"):
+                        caught_up += 1
                 else:
                     skipped += 1
+            if grant_failed:
+                continue
             if skipped:
                 detail(f"  {skipped} item(s) for the other chapter skipped; its save gets them.")
-            if replay_from_start:
+            if replay_from_start and n == len(received):
                 given = len(received) - skipped
                 other = CHAPTER_NAME[PLANT if chapter == TANKER else TANKER]
-                logger.info(f"Re-granted the {given} item(s) received so far to this {CHAPTER_NAME[chapter]} save"
+                logger.info(f"Gave this {CHAPTER_NAME[chapter]} save the {given} item(s) received so far"
                             + (f" ({skipped} more are for your {other} save)." if skipped else "."))
+                if given:   # also in the game's item feed
+                    c = plugin_link.colour
+                    ctx.plugin_link.push_message(
+                        c("text") + f"Gave this {CHAPTER_NAME[chapter]} save the {given} item(s) received so far"
+                        + (f" ({skipped} more for your {other} save)" if skipped else ""))
+            if loaded_save and n == len(received):
+                if caught_up:
+                    logger.info(f"Gave this save the {caught_up} item(s) it was missing "
+                                f"(received after it was saved, or found in another save).")
+                    c = plugin_link.colour
+                    ctx.plugin_link.push_message(
+                        c("text") + f"Gave this save the {caught_up} item(s) it was missing since it was saved")
+                loaded_save, caught_up = False, 0
             flush_stash(game, chapter)
+            if not await game.commit():
+                last_inventory = None
+                continue
             last_inventory = game.mem.snapshot()   # baseline includes our own grants
         except mgs2mem.Mgs2NotReady:
             continue

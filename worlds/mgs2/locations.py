@@ -194,13 +194,16 @@ def create_events(world: MGS2World) -> None:
 
     plant.add_event(
         "Has Card 5", Events.HAS_CARD_5,
-        HasAll(Events.VAMP_AND_EMMA, Items.COOLANT),
+        Has(Items.CARD, count=5),
         location_type=MGS2Location, item_type=items.MGS2Item
     )
 
     plant.add_event(
         "Access Arsenal Gear", Events.ACCESS_ARSENAL_GEAR,
-        HasAll(Events.VAMP_AND_EMMA, Items.COOLANT, Items.THERMAL_GOGGLES_PLANT),
+        # Card 5: the KL bridge scene (the way on to Strut L) only starts once you have it.
+        # HF Blade: you can't leave Arsenal Gear once in (w41a on), and Solidus needs it.
+        HasAll(Events.VAMP_AND_EMMA, Items.COOLANT, Items.THERMAL_GOGGLES_PLANT, Events.HAS_CARD_5,
+               Items.HF_BLADE),
         location_type=MGS2Location, item_type=items.MGS2Item
     )
 

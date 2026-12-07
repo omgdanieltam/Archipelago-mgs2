@@ -1,4 +1,5 @@
-# Build mgs2.apworld, test it, tag the commit and publish a GitHub Release.
+# Build mgs2.apworld and the MGS2Archipelago.asi plugin, test, tag the commit and publish a
+# GitHub Release with both (plus the YAML template).
 #
 # The version comes from the committed files: world_version in
 # worlds/mgs2/archipelago.json and APWORLD_VERSION in worlds/mgs2/Config/Config.py.
@@ -18,7 +19,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The plugin is a 64-bit Windows DLL built with MSVC (asi/CMakeLists.txt; its dependencies,
+  # safetyhook and stb, are fetched pinned at configure time).
+  build-asi:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6.0.2
+
+      - name: Build MGS2Archipelago.asi
+        run: |
+          cmake -S asi -B asi/build -A x64
+          cmake --build asi/build --config Release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MGS2Archipelago.asi
+          path: asi/build/Release/MGS2Archipelago.asi
+          if-no-files-found: error
+
   release:
+    needs: build-asi
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6.0.2
@@ -58,6 +78,11 @@ jobs:
       - name: Build mgs2.apworld
         run: python tools/build_apworld.py --expect "$VERSION" --out dist
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: MGS2Archipelago.asi
+          path: dist
+
       - name: Create the tag and the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -79,7 +104,7 @@ jobs:
           **Setup guide:** [setup_en.md](${docs}/setup_en.md)
           **Game info:** [en_Metal_Gear_Solid_2_Sons_of_Liberty.md](${docs}/en_Metal_Gear_Solid_2_Sons_of_Liberty.md)
           EOF
-          gh release create "$TAG" dist/mgs2.apworld tools/ci_players/MGS2.yaml \
+          gh release create "$TAG" dist/mgs2.apworld dist/MGS2Archipelago.asi tools/ci_players/MGS2.yaml \
             --target "$GITHUB_SHA" \
             --title "v$VERSION" \
             --notes-file release_body.md

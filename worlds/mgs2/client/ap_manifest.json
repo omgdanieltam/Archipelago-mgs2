@@ -2434,7 +2434,7 @@
   }
  },
  {
-  "location": "Strut F Warehouse - SOCOM Ammo (Room across node 2)",
+  "location": "Strut F Warehouse - SOCOM Suppressor (Room across node)",
   "stage": "w22a",
   "spawn": "RoomAcrossNode2",
   "vanilla_item": "SocomAmmo",
@@ -4080,7 +4080,7 @@
   }
  },
  {
-  "location": "Shell 2 Core - Nikita Ammo (Camera room conditional)",
+  "location": "Shell 2 Core - Nikita Ammo (Camera room)",
   "stage": "w31a",
   "spawn": "CameraRoomConditional",
   "vanilla_item": "NikitaAmmo",
@@ -4099,7 +4099,7 @@
   }
  },
  {
-  "location": "Shell 2 Core - Nikita Ammo (Rightside stairs conditional)",
+  "location": "Shell 2 Core - Nikita Ammo (Rightside stairs)",
   "stage": "w31a",
   "spawn": "RightsideStairsConditional",
   "vanilla_item": "NikitaAmmo",
@@ -4451,7 +4451,7 @@
   }
  },
  {
-  "location": "Shell 2 Filtration Chamber 2 - C4 (Locker)",
+  "location": "Shell 2 Filtration Chamber 2 - C4 (Locker 1)",
   "stage": "w31c",
   "spawn": "Locker3",
   "vanilla_item": "C4",
@@ -4470,7 +4470,7 @@
   }
  },
  {
-  "location": "Shell 2 Filtration Chamber 2 - C4 (Deadend hallway)",
+  "location": "Shell 2 Filtration Chamber 2 - C4 (Locker 2)",
   "stage": "w31c",
   "spawn": "DeadendHallway",
   "vanilla_item": "C4",
@@ -5015,6 +5015,105 @@
   "spawn": null,
   "vanilla_item": null,
   "flag": 662,
+  "normal": true,
+  "note": "",
+  "razor": false,
+  "positions": {}
+ },
+ {
+  "location": "Strut A SeaDock - Fortune (Reward)",
+  "stage": "w11c",
+  "spawn": null,
+  "vanilla_item": null,
+  "flag": 663,
+  "normal": true,
+  "note": "",
+  "razor": false,
+  "positions": {}
+ },
+ {
+  "location": "Strut E Heliport - Fatman (Reward)",
+  "stage": "w20c",
+  "spawn": null,
+  "vanilla_item": null,
+  "flag": 664,
+  "normal": true,
+  "note": "",
+  "razor": false,
+  "positions": {}
+ },
+ {
+  "location": "Shell 1-2 Connecting Bridge - Harrier (Reward)",
+  "stage": "w25a",
+  "spawn": null,
+  "vanilla_item": null,
+  "flag": 665,
+  "normal": true,
+  "note": "",
+  "razor": false,
+  "positions": {}
+ },
+ {
+  "location": "Shell 2 Filtration Chamber 2 - Vamp (Reward)",
+  "stage": "w31c",
+  "spawn": null,
+  "vanilla_item": null,
+  "flag": 740,
+  "normal": true,
+  "note": "",
+  "razor": false,
+  "positions": {}
+ },
+ {
+  "location": "Strut L Sniping - Vamp (Reward)",
+  "stage": "w32a",
+  "spawn": null,
+  "vanilla_item": null,
+  "flag": 741,
+  "normal": true,
+  "note": "",
+  "razor": false,
+  "positions": {}
+ },
+ {
+  "location": "Arsenal Gear - RAY Fight (Reward)",
+  "stage": "w46a",
+  "spawn": null,
+  "vanilla_item": null,
+  "flag": 742,
+  "normal": true,
+  "note": "",
+  "razor": false,
+  "positions": {}
+ },
+ {
+  "location": "Navigational Deck - Olga (Reward)",
+  "stage": "w00c",
+  "spawn": null,
+  "vanilla_item": null,
+  "flag": 738,
+  "normal": true,
+  "note": "",
+  "razor": false,
+  "positions": {}
+ },
+ {
+  "location": "Shell 1 Core Hostage Room - Ames (Reward)",
+  "stage": "w24b",
+  "spawn": null,
+  "vanilla_item": null,
+  "flag": 739,
+  "normal": true,
+  "note": "",
+  "razor": false,
+  "positions": {}
+ },
+ {
+  "location": "Shell 2 Core - President (Reward)",
+  "stage": "w31a",
+  "spawn": null,
+  "vanilla_item": null,
+  "flag": 743,
   "normal": true,
   "note": "",
   "razor": false,
