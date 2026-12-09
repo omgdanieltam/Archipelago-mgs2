@@ -8,7 +8,10 @@ block; the other opens it. Layout (little-endian; keep in sync with link.cpp):
     8   u32      layout version (4)
     12  u32      client heartbeat, bumped on every update
     16  u32      connection state: 0 not connected, 1 connected, 2 connected but the
-                 seed's apworld version doesn't match (the client won't touch the game)
+                 seed's apworld version doesn't match (the client won't touch the game),
+                 3 connected but the loaded save is from another seed, 4 connected but the
+                 loaded save is a normal MGS2 one (no Archipelago save mark); the client
+                 leaves those saves alone
     20  u32      sequence: odd while the client is writing, even when done
     24  char[32] client (apworld) version, NUL-terminated UTF-8
     56  char[64] slot name, NUL-terminated UTF-8 (empty when not connected)
@@ -18,6 +21,8 @@ block; the other opens it. Layout (little-endian; keep in sync with link.cpp):
     188 u32      plugin frame heartbeat (written by the plugin every game frame)
     192 u32      sound request counter: bumped once per sound to play (plugin: sound.cpp)
     196 u32      sound id for that request (0 = the plugin's item sound, from its INI)
+    216 u32      the connected seed's fingerprint (0 when not connected), so the plugin
+                 can tell another seed's save from this one's
     212 u32      plugin mode (written by the plugin): 0 starting up / no plugin, 1 normal MGS2
                  (not patched), 2 Archipelago. The client only changes the game in mode 2.
     208 u32      item classes that play the item sound (plugin's [sound] classes), as an
@@ -51,7 +56,7 @@ SIZE = 65536
 MAGIC = b"MGS2APL\0"
 LAYOUT = 4
 
-NOT_CONNECTED, CONNECTED, SEED_MISMATCH = 0, 1, 2
+NOT_CONNECTED, CONNECTED, SEED_MISMATCH, OTHER_SEED_SAVE, VANILLA_SAVE = 0, 1, 2, 3, 4
 
 _HEARTBEAT, _CONNECTED, _SEQUENCE = 12, 16, 20
 _CLIENT_VERSION, _SLOT, _PLUGIN_VERSION, _SEED_VERSION = 24, 56, 120, 152
@@ -59,6 +64,7 @@ _MESSAGE_COUNT, _MESSAGES, MESSAGE_SLOTS, MESSAGE_SIZE = 256, 512, 16, 256
 _NAMES_GENERATION, _NAMES_COUNT, _NAMES, NAME_ENTRY, MAX_NAMES = 8192, 8196, 8200, 48, 500
 _CAPABILITIES, CAP_GRANTS, CAP_SOUND = 184, 1, 2
 _MODE, MODE_VANILLA, MODE_ARCHIPELAGO = 212, 1, 2
+_SEED_FINGERPRINT = 216
 _CHECKED, MAX_CHECKED = 40960, 1024
 _SOUND_REQUEST, _SOUND_ID, _SOUND_CLASSES = 192, 196, 208
 _BATCH, _BATCH_OPS, OP_SIZE, MAX_OPS = 32768, 32768 + 32, 16, 64
@@ -70,7 +76,7 @@ SUBMITTED, APPLIED, REJECTED = 1, 2, 3
 COLOURS = {
     "text": "0",         # white
     "me": "1",           # this player: magenta
-    "player": "2",       # another player: pale yellow
+    "player": "2",       # another player: gold
     "progression": "3",  # plum
     "useful": "4",       # slate blue
     "filler": "5",       # cyan
@@ -132,11 +138,13 @@ class PluginLink:
         except (OSError, ValueError, struct.error):
             pass
 
-    def update(self, client_version: str, state: int, slot: str, seed_version: str = "") -> None:
+    def update(self, client_version: str, state: int, slot: str, seed_version: str = "",
+               fingerprint: int = 0) -> None:
         """Called on every client poll. The heartbeat tells the plugin the client is running."""
         def fill(mm):
             self.heartbeat = (self.heartbeat + 1) & 0xFFFFFFFF
             struct.pack_into("<II", mm, _HEARTBEAT, self.heartbeat, state)
+            struct.pack_into("<I", mm, _SEED_FINGERPRINT, fingerprint & 0xFFFFFFFF if state != NOT_CONNECTED else 0)
             mm[_CLIENT_VERSION:_CLIENT_VERSION + 32] = _fixed(client_version, 32)
             mm[_SLOT:_SLOT + 64] = _fixed(slot if state != NOT_CONNECTED else "", 64)
             mm[_SEED_VERSION:_SEED_VERSION + 32] = _fixed(seed_version if state == SEED_MISMATCH else "", 32)

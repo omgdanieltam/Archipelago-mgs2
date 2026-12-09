@@ -273,7 +273,13 @@ Label make_label() {
     Label label;
     label.versions = "Archipelago " + (s.client_version.empty() ? std::string() : printable(s.client_version) + " ") +
                      "| plugin " + g_plugin_version;
-    if (s.connected) {
+    if (s.connected && (s.other_seed_save || s.vanilla_save)) {
+        // The client leaves this save alone (it says so in the item feed too).
+        label.status = "Connected as " + printable(s.slot) +
+                       (s.other_seed_save ? " - this save is from another seed (not tracked)"
+                                          : " - not an Archipelago save (not tracked)");
+        label.r = 245, label.g = 225, label.b = 80;  // yellow
+    } else if (s.connected) {
         label.status = "Connected as " + printable(s.slot);
         label.r = 120, label.g = 220, label.b = 120;
     } else if (s.seed_mismatch) {
@@ -309,7 +315,7 @@ std::deque<FeedLine> g_feed;  // render thread
 constexpr std::uint8_t kPalette[8][3] = {
     {230, 230, 230},  // 0 text
     {238, 0, 238},    // 1 this player
-    {250, 250, 210},  // 2 another player
+    {255, 200, 0},    // 2 another player (gold: AP's pale yellow was hard to tell from the white text)
     {175, 153, 239},  // 3 progression item
     {109, 139, 232},  // 4 useful item
     {0, 238, 238},    // 5 filler item

@@ -17,10 +17,17 @@
 // "not connected" signal (user's request, 2026-12-03). A pickup keeps the name it spawned
 // with, so one that spawned offline says so until the area reloads.
 //
+// The save itself decides first (read as the pickup spawns, so it's right from the first
+// area, before the client has seen the save): a normal MGS2 save (no seed fingerprint and
+// no Archipelago save mark, ap_patch.AP_SAVE_MARK) says kVanillaName, and another seed's
+// save (a fingerprint that isn't the connected seed's) kOtherSeedName, whatever names the
+// client has published. The client leaves both alone.
+//
 // Already-checked spots (before_stage): as a patched stage script loads, before any of it
 // runs, the flags of spots the connected seed has already checked (client-published, per
 // chapter) are set to kHidden in the save, so their markers never spawn, first area of a new
-// game included. Only for a save of that seed or a new one (fingerprint 0). A Continue
+// game included. Only for a save of that seed or a new Archipelago one (fingerprint 0 with
+// the Archipelago save mark; never a normal MGS2 save). A Continue
 // doesn't load the script again and restores the save data from before this ran, so those
 // markers do spawn then; picking one up again gives nothing twice, and the client says so
 // in the item feed.
@@ -49,10 +56,13 @@ constexpr std::ptrdiff_t kNameOverride = 0x258;
 constexpr std::int32_t kRazor = 28;
 constexpr std::size_t kCallbackScan = 24;  // the flag write is the callback's first statement
 constexpr char kOfflineName[] = "AP ITEM (OFFLINE)";
+constexpr char kVanillaName[] = "INVALID AP SAVE";
+constexpr char kOtherSeedName[] = "INVALID AP SEED";
 
 constexpr std::uintptr_t kVarbufPointerRva = 0x00949330;
 constexpr std::uintptr_t kPlayerPointerRva = 0x00949340;
 constexpr std::ptrdiff_t kFingerprint = 0x2FC;   // varbuf: u32 seed fingerprint (the client's)
+constexpr std::ptrdiff_t kApSaveMark = 0x2F6;    // varbuf: 1 = started as an Archipelago new game
 constexpr std::ptrdiff_t kLoadCounter = 0x4CA;   // player struct: area-load counter
 // Value for a hidden (already-checked) spot. A marker spawns only while its flag is 0; a
 // pickup writes the area-load counter | 0x80. 0x01 hides the marker without looking like a
@@ -71,6 +81,33 @@ int g_logged = 0;
 // element 7N <proc id, 3 bytes little-endian>, with proc id = 0xA90000 | flag (MARKER_BASE).
 // 2026-12-04: the Arsenal Stomach Cold Medicine (flag 0x988) said ARCHIPELAGO ITEM, the
 // shared name, because only the first form was recognised.
+std::uintptr_t deref(std::uintptr_t rva) {
+    const auto at = game::module_base() + rva;
+    if (!mem::readable(at, 8)) return 0;
+    std::uintptr_t p = 0;
+    std::memcpy(&p, reinterpret_cast<const void*>(at), 8);
+    return p;
+}
+
+// The loaded save's seed fingerprint and Archipelago save mark. False if unreadable.
+bool read_save(std::uint32_t& fingerprint, bool& ap_save) {
+    const auto varbuf = deref(kVarbufPointerRva);
+    if (!varbuf || !mem::readable(varbuf, kVarbufSpan)) return false;
+    std::memcpy(&fingerprint, reinterpret_cast<const void*>(varbuf + kFingerprint), 4);
+    ap_save = *reinterpret_cast<const std::uint8_t*>(varbuf + kApSaveMark) != 0;
+    return true;
+}
+
+// kVanillaName / kOtherSeedName when the client won't track the loaded save, else nullptr.
+const char* save_problem_name() {
+    std::uint32_t fingerprint = 0;
+    bool ap_save = false;
+    if (!read_save(fingerprint, ap_save)) return nullptr;
+    if (!fingerprint) return ap_save ? nullptr : kVanillaName;
+    const auto seed = link::seed_fingerprint();  // 0 when not connected: can't tell, so offline
+    return seed && fingerprint != seed ? kOtherSeedName : nullptr;
+}
+
 int marker_flag(std::uintptr_t callback) {
     if (!mem::readable(callback, kCallbackScan)) return -1;
     std::uint8_t bytes[kCallbackScan];
@@ -97,18 +134,11 @@ void on_pickup_setup(SafetyHookContext& ctx) {
         if (g_logged++ < 5) LOG("pickups: Razor pickup with no flag in its callback");
         return;
     }
-    const char* name = link::pickup_name(static_cast<std::uint16_t>(flag));
-    if (!name) name = kOfflineName;  // not connected (or another seed's save)
+    const char* name = save_problem_name();
+    if (!name) name = link::pickup_name(static_cast<std::uint16_t>(flag));
+    if (!name) name = kOfflineName;  // not connected
     std::memcpy(reinterpret_cast<void*>(actor + kNameOverride), &name, sizeof(name));
     if (g_logged++ < 20) LOG("pickups: flag 0x%03X -> %s", flag, name);
-}
-
-std::uintptr_t deref(std::uintptr_t rva) {
-    const auto at = game::module_base() + rva;
-    if (!mem::readable(at, 8)) return 0;
-    std::uintptr_t p = 0;
-    std::memcpy(&p, reinterpret_cast<const void*>(at), 8);
-    return p;
 }
 
 // 1 Tanker (w0Xy), 2 Plant (w1X..w9X), 0 otherwise -- the client's CHAPTER_STAGE.
@@ -133,8 +163,10 @@ void before_stage(const std::string& stage) {
     const auto player = deref(kPlayerPointerRva);
     if (!varbuf || !player || !mem::readable(varbuf, kVarbufSpan) || !mem::readable(player + kLoadCounter, 1)) return;
     std::uint32_t save_seed = 0;
-    std::memcpy(&save_seed, reinterpret_cast<const void*>(varbuf + kFingerprint), 4);
+    bool ap_save = false;
+    if (!read_save(save_seed, ap_save)) return;
     if (save_seed != 0 && save_seed != seed) return;  // another seed's save: leave it alone
+    if (save_seed == 0 && !ap_save) return;           // a normal MGS2 save: leave it alone
     int marked = 0;
     for (const auto& [flag, spot_chapter] : spots) {
         if (spot_chapter != chapter || flag >= kVarbufSpan) continue;

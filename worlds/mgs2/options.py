@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
-from Options import PerGameCommonOptions
+from Options import DeathLink, PerGameCommonOptions
 
 @dataclass
 class MGS2Options(PerGameCommonOptions):
-    pass
+    death_link: DeathLink

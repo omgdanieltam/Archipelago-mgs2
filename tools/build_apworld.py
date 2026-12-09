@@ -11,6 +11,11 @@ Usage (from the repo root):
     python tools/build_apworld.py --expect 0.0.3       # also fail unless both version fields say 0.0.3
     python tools/build_apworld.py --check-only --expect 0.0.3
     python tools/build_apworld.py --print-version     # just the version (fails if the two fields differ)
+    python tools/build_apworld.py --asi asi/build/Release/MGS2Archipelago.asi   # bundle the plugin
+
+--asi puts the ASI plugin inside the apworld (client/MGS2Archipelago.asi), where /patch
+installs it from. Releases always bundle it (the workflow passes --asi); without it the
+apworld still works, but players have to install the plugin themselves.
 
 Deliberately NOT setting maximum_ap_version: a world distributed on its own wants
 to keep working across AP updates, and the loader refuses anything whose
@@ -40,7 +45,9 @@ COMPATIBLE_VERSION = 7
 SKIP_DIRS = {"__pycache__", ".git", ".idea", ".vscode", "logs", "local_grants"}
 SKIP_SUFFIXES = (".pyc", ".pyo", ".orig", ".rej", ".log")
 SKIP_NAMES = {".DS_Store", "Thumbs.db"}
-SKIP_RELATIVE = {"mgs2_spawn_catalogue.md"}   # development-only files
+# Development-only files: the spawn catalogue, the owner's own player YAML (releases attach
+# tools/ci_players/MGS2.yaml as the template) and the early prototype client config (unused).
+SKIP_RELATIVE = {"mgs2_spawn_catalogue.md", "client/MGS2.yaml", "client/client.py"}
 
 
 def read_versions() -> tuple[str, str]:
@@ -75,7 +82,7 @@ def should_skip(relative_path: str, filename: str) -> bool:
     return relative_path.replace(os.sep, "/") in {f"{WORLD_NAME}/{p}" for p in SKIP_RELATIVE}
 
 
-def build(out_dir: str) -> str:
+def build(out_dir: str, asi: str | None = None) -> str:
     sys.path.insert(0, AP_ROOT)
     from Utils import __version__ as ap_version  # noqa: E402
     from worlds.Files import container_version  # noqa: E402
@@ -107,10 +114,15 @@ def build(out_dir: str) -> str:
                     continue
                 zf.write(absolute, relative)
                 written.append(relative)
+        if asi:
+            bundled = f"{WORLD_NAME}/client/MGS2Archipelago.asi"
+            zf.write(asi, bundled)
+            written.append(bundled)
         zf.writestr(f"{WORLD_NAME}/archipelago.json", json.dumps(manifest, indent=1))
         written.append(f"{WORLD_NAME}/archipelago.json")
 
-    print(f"built {out_path}  ({os.path.getsize(out_path):,} bytes, {len(written)} files)")
+    print(f"built {out_path}  ({os.path.getsize(out_path):,} bytes, {len(written)} files)"
+          + ("" if asi else "  -- no plugin bundled (pass --asi for a release)"))
     print(f"built against AP {ap_version}, container_version {container_version}")
     print(json.dumps(manifest, indent=2))
     for path in written:
@@ -123,6 +135,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", default=os.path.join(AP_ROOT, "dist"), help="output directory (default: dist/)")
     parser.add_argument("--expect", help="fail unless both version fields equal this")
     parser.add_argument("--check-only", action="store_true", help="only run the version check")
+    parser.add_argument("--asi", help="MGS2Archipelago.asi to bundle (releases always do)")
     parser.add_argument("--print-version", action="store_true",
                         help="check that both version fields agree, then print only the version")
     args = parser.parse_args()
@@ -133,5 +146,7 @@ if __name__ == "__main__":
         print(config_version)
         sys.exit(0)
     check_versions(args.expect)
+    if args.asi and not os.path.isfile(args.asi):
+        raise SystemExit(f"--asi: {args.asi} doesn't exist")
     if not args.check_only:
-        build(args.out)
+        build(args.out, args.asi)

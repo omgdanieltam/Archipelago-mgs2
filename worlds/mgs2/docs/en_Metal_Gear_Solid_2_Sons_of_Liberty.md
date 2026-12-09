@@ -3,8 +3,8 @@
 ## Where is the options page?
 
 The [player options page for this game](../player-options) contains all the options you need to
-configure and export a config file. MGS2 has no game-specific options yet; the YAML only needs your
-slot name.
+configure and export a config file. MGS2's only game option so far is **Death Link** (`death_link`,
+off by default).
 
 ## What is Metal Gear Solid 2: Sons of Liberty?
 
@@ -114,10 +114,12 @@ theirs.
 ## What does another world's item look like in MGS2?
 
 Every Archipelago pickup in the game keeps its usual look. While the client is connected, it's
-named after what it holds: your item's name, or **ARCHIPELAGO ITEM** for another player's. If it
+named after what it holds: your item's name, or **AP ITEM: <PLAYER>** for another player's. If it
 says **AP ITEM (OFFLINE)**, the client wasn't connected when it appeared: the pickup still counts
 and is sent when you reconnect. Pickups keep the name they appeared with, so after connecting, go
-through a door to see their real names.
+through a door to see their real names. **INVALID AP SEED** or **INVALID AP SAVE** means the
+loaded save isn't one of this seed's, so nothing in it counts: load this seed's save, or start a new
+game.
 
 The top-left item feed shows what you found and received. Picking up something you'd already
 collected (for example after a Continue, or on an older save) says **Already collected ... - not
@@ -139,6 +141,16 @@ pick them up, even while disconnected. Some details:
 - Loading an older save gives it every item it's missing (received after it was made, or found in
   another save), and the item feed says how many. Nothing is given twice.
 - Gun ammo stops at 300; Rations, Bandages, Pentazemin and Cold Medicine at 50.
+
+## How does Death Link work?
+
+With `death_link: true`, any death sends a Death Link to everyone else who has it on: losing all
+your HP, a fall, or any other game over, whether you then pick Continue or Exit. A death you
+receive kills you, even with a Ration equipped, and the item feed in the top-left corner says who
+it came from. If you're on the title screen, in a cutscene, on a codec call or in a menu, it waits
+until you're back in control. Only one death waits at a time, and a death that arrives while you're
+already dead (dying or on the game over screen) is ignored, so you never come back to a chain of
+game overs.
 
 ## Known limitations
 

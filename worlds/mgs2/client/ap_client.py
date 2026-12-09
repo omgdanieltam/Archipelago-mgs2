@@ -13,9 +13,11 @@ What it does every tick (CLIENT_DESIGN.md §2.2, §5, §6):
     - chapter: from the stage code (w0x = Tanker, w1x and up = Plant). The
       save's chapter is kept at varbuf 0x2FA; checks, story checks and
       victory only count for that chapter.
-    - new game: fingerprint at varbuf 0x2FC is 0 -> zero the ammo stash,
-      write this seed's fingerprint and the chapter. A different non-zero
-      fingerprint means a save from another seed: the client does nothing to it.
+    - new game: fingerprint at varbuf 0x2FC is 0 and the patched title script set
+      the Archipelago save mark (varbuf 0x2F6) -> zero the ammo stash, write this
+      seed's fingerprint and the chapter. A different non-zero fingerprint means a
+      save from another seed, and no fingerprint and no mark a normal MGS2 save: the
+      client does nothing to either, and says so in the client and in game.
     - checks: every manifest flag >= 0x80 is sent as a location check
     - grants: items_received[N:] are applied, N (varbuf 0x2F8) advances
       after each one. Items for the other chapter are skipped, so each new
@@ -172,7 +174,22 @@ else:
     _config = _load_world_config()
 
 GAME = _config.GAME
-APWORLD_VERSION = _config.APWORLD_VERSION  # the seed's slot_data must match
+APWORLD_VERSION = _config.APWORLD_VERSION  # the seed's slot_data must be from the same 0.x series
+
+
+def minor_series(version) -> str:
+    """'0.2.3' -> '0.2.x': the versions whose seeds this client accepts."""
+    return ".".join(str(version).split(".")[:2]) + ".x"
+
+
+def same_minor_version(seed_version, client_version: str) -> bool:
+    """Whether a seed made with apworld `seed_version` works with this client. Locations,
+    items, logic, options and slot data only change in a minor (0.x.0) release; a patch
+    release (0.x.y) only changes the client/plugin, so it keeps the seeds of its series."""
+    if not isinstance(seed_version, str):
+        return False
+    seed, client = seed_version.split("."), client_version.split(".")
+    return len(seed) >= 2 and seed[:2] == client[:2]
 
 MANIFEST = os.path.join(ROOT, "ap_manifest.json")
 
@@ -185,6 +202,7 @@ N_SLOT = 0x2F8                      # u16 received-items processed (this save, t
 CHAPTER_SLOT = 0x2FA                # u8 chapter N belongs to; a change resets N
 SAVE_ID_SLOT = 0x2FB                # u8 random id per game (1-255), keys this save's local-grant record
 FINGERPRINT = 0x2FC                 # u32 seed fingerprint
+AP_SAVE_SLOT = 0x2F6                # u8 set to 1 by the patched title script on a new game (ap_patch.AP_SAVE_MARK)
 LOAD_COUNTER = 0x4CA                # player struct: area-load counter, what a pickup stores in its flag
 LOCAL_GRANTS_DIR = runtime_dir("local_grants")
 VICTORY_STORY = 46                  # first reached in d12t after the RAY photos
@@ -196,6 +214,8 @@ COMPLETION_CHECKS = ("Tanker Complete", "Plant Complete")
 
 RAZOR = "Unknown Item"
 REMOTE_NAME = "ARCHIPELAGO ITEM"     # what a spot holding another player's item is called in game
+REMOTE_PREFIX = "AP ITEM: "          # ... when we know whose it is: "AP ITEM: <PLAYER>"
+PICKUP_NAME_MAX = plugin_link.NAME_ENTRY - 3   # longest name the plugin's table holds (45 ASCII chars)
 RAZOR_MAX = 999
 NOT_HELD = 0xFFFF
 ANTI_CLAMP_MAX = 300                # owned gun max and ammo cap; a max >= this means "stash already flushed"
@@ -541,10 +561,202 @@ class Frame:
         self.chapter = chapter_of(self.stage)               # None outside gameplay stages
         self.fingerprint = struct.unpack_from("<I", self.varbuf, FINGERPRINT)[0]
         self.save_id = self.varbuf[SAVE_ID_SLOT]          # 0 on saves from before local grants
+        self.ap_save = self.varbuf[AP_SAVE_SLOT] != 0       # started as an Archipelago new game
+
+    def save_kind(self, fingerprint: int) -> str:
+        """'ours' (this seed's), 'new' (an Archipelago new game the client hasn't stamped
+        yet), 'other' (another seed's) or 'vanilla' (a normal MGS2 save: no fingerprint and
+        no Archipelago save mark, so it was made on the unpatched game)."""
+        if self.fingerprint == fingerprint:
+            return "ours"
+        if self.fingerprint:
+            return "other"
+        return "new" if self.ap_save else "vanilla"
 
     def flag(self, offset: int) -> bool:
         """Picked up in this save (a hidden spot, HIDDEN, doesn't count)."""
         return self.varbuf[offset] >= 0x80
+
+
+# --------------------------------------------------------------------------- death link
+
+class HpReading:
+    """The player's HP values (FEATURE_IDEAS.md #3). Fields are None where a read failed."""
+
+    def __init__(self):
+        self.stage: str | None = None
+        self.hp: int | None = None            # read-only copy in the player struct
+        self.max_hp: int | None = None
+        self.continues: int | None = None
+        self.equipped: int | None = None      # equipped item slot (1 = Ration)
+        self.rations: int | None = None
+        self.writable: int | None = None      # address of the HP the game uses
+        self.writable_hp: int | None = None
+        self.dead: int | None = None          # DEAD_FLAG: 1 from the death until the area reloads
+        self.error = ""
+
+
+
+def read_hp(game: Game) -> HpReading:
+    r = HpReading()
+    mem, o = game.mem, mgs2mem.offsets
+    try:
+        r.dead = mem.pm.read_bytes(mem.module_base + o.DEAD_FLAG_RVA, 1)[0]
+    except Exception as e:
+        r.error = f"death flags: {e}"
+    try:
+        r.stage = mem.current_stage()
+        player = mem.player_struct()
+        r.hp, r.max_hp = struct.unpack("<HH", mem.pm.read_bytes(player + o.PLAYER_HP_OFFSET, 4))
+        r.continues = struct.unpack("<h", mem.pm.read_bytes(player + o.PLAYER_CONTINUES_OFFSET, 2))[0]
+        r.equipped = struct.unpack("<H", mem.pm.read_bytes(player + o.PLAYER_EQUIPPED_ITEM_OFFSET, 2))[0]
+        r.rations = mem.get_count("Ration")
+    except Exception as e:
+        r.error = f"player struct: {e}"
+    try:
+        pointer = struct.unpack("<Q", mem.pm.read_bytes(mem.module_base + o.MODIFIABLE_HP_POINTER_RVA, 8))[0]
+        if pointer:
+            r.writable = pointer + o.MODIFIABLE_HP_OFFSET
+            r.writable_hp = struct.unpack("<H", mem.pm.read_bytes(r.writable, 2))[0]
+    except Exception as e:
+        r.writable = r.writable_hp = None
+        r.error = (r.error + "; " if r.error else "") + f"writable HP: {e}"
+    return r
+
+
+async def kill_player(game: Game, out=logger.info) -> bool:
+    """Kill the player; True once the death has started (the dead flag turns 1). A received
+    death always kills (owner's rule, 2026-12-08), so:
+    - At 0 HP an equipped Ration is eaten instead of a death; unequipping it (+0x106) doesn't
+      stop the first one (the game checks a live copy), but HP that comes back is written to
+      0 again. Rations eaten here aren't lost: a Continue restores the checkpoint.
+    - The game may be frozen (codec call, pause or item menu, a cutscene): the 0 HP sits
+      until it runs again, so there's no time limit; an item menu closing still eats a Ration.
+    - If the area changes first (a cutscene that loads the next area resets the HP, e.g.
+      Pliskin's on the Plant) or the game goes away, returns False so the death is held
+      again and applied in the next area."""
+    o = mgs2mem.offsets
+    first = read_hp(game)
+    if first.writable is None:
+        return False
+    writes = 0
+    while True:
+        if game.mem is None:
+            return False
+        reading = read_hp(game)
+        if reading.stage != first.stage or reading.writable != first.writable:
+            out(f"Kill: the area changed before the death (now {reading.stage or '?'}); holding it again.")
+            return False
+        if reading.dead == 1:
+            out(f"Kill: dead (wrote 0 HP {writes} time(s)).")
+            return True
+        if reading.writable_hp:                     # HP above 0: (re)kill
+            try:
+                if reading.equipped == o.RATION_SLOT:
+                    game.mem.pm.write_bytes(game.mem.player_struct() + o.PLAYER_EQUIPPED_ITEM_OFFSET,
+                                            struct.pack("<H", 0), 2)
+                game.mem.pm.write_bytes(first.writable, struct.pack("<H", 0), 2)
+            except Exception as e:
+                out(f"Kill: write failed: {e}")
+                return False
+            writes += 1
+            if writes > 1:
+                out(f"Kill: HP came back ({reading.writable_hp}, rations {reading.rations}); wrote 0 again.")
+        await asyncio.sleep(0.05)
+
+
+def killable(game: Game, reading: HpReading, since: float) -> str:
+    """Why a held death can't be applied yet ("" when it can). Gameplay stages only (not the
+    title or cutscene stages), the area settled for STABLE_SECONDS like grants (a Continue
+    reloads the same stage: the writable HP moving counts as a reload), the player alive
+    (dead flag 0: not dying or on the game over screen) with the writable HP above 0."""
+    if reading.stage is None or chapter_of(reading.stage) is None:
+        return f"not in gameplay (stage {reading.stage or '?'})"
+    if reading.writable is None or reading.writable_hp is None:
+        return "no writable HP"
+    if time.time() - since < STABLE_SECONDS:
+        return "area still loading"
+    if reading.writable_hp == 0:
+        return "HP already 0"
+    return ""
+
+
+def dead_in_gameplay(reading: HpReading) -> bool:
+    """Dying or on the game over screen (the dead flag is stale on the title, so gameplay only)."""
+    return (reading.stage is not None and chapter_of(reading.stage) is not None
+            and reading.writable is not None and reading.dead == 1)
+
+
+async def deathlink_receiver(ctx: "MGS2Context") -> None:
+    """Apply a held death (ctx.pending_death) as soon as the player can be killed. Owner's
+    rules (2026-12-08): held through the title, cutscene stages, codec calls and menus, then
+    killed; at most one death is ever held (more just keep it); and a death while the player
+    is already dead (dying, game over / continue screen) is dropped, so an away player isn't
+    chain-killed by everyone else's deaths."""
+    game = ctx.game_mem
+    area, since, last_reason = None, time.time(), None
+    was_dead: bool | None = None        # dead flag in gameplay last tick (None: unknown, e.g. just attached)
+    while not ctx.exit_event.is_set():
+        await asyncio.sleep(0.1)
+        if game.mem is None:
+            area, was_dead = None, None
+            continue
+        reading = read_hp(game)
+        if (reading.stage, reading.writable) != area:
+            area, since = (reading.stage, reading.writable), time.time()
+        # Send: the dead flag turning 1 in gameplay is a death of any kind (HP, a fall, an
+        # alert or timer game over), whether the player then picks Continue or Exit.
+        in_gameplay = (reading.stage is not None and chapter_of(reading.stage) is not None
+                       and reading.writable is not None and reading.dead is not None)
+        dead = reading.dead == 1 if in_gameplay else None
+        if dead is not None and was_dead is False and dead:
+            if ctx.caused_death:
+                detail("Death Link: died from a received death; not sending it back.")
+            elif ctx.save_problem:
+                detail("Death Link: died on a save that isn't this seed's; not sending it.")
+            elif ctx.ready and "DeathLink" in ctx.tags:
+                name = ctx.player_names.get(ctx.slot, "Someone") if ctx.slot is not None else "Someone"
+                chapter = CHAPTER_NAME.get(chapter_of(reading.stage), "MGS2")
+                await ctx.send_death(f"{name} died ({chapter}).")
+        if dead is False:
+            ctx.caused_death = False
+        if dead is not None:
+            was_dead = dead
+        if ctx.pending_death is None:
+            last_reason = None
+            continue
+        if dead_in_gameplay(reading):
+            logger.info(f"Death Link: dropped the death from {ctx.pending_death} (already dead).")
+            ctx.pending_death = None
+            last_reason = None
+            continue
+        # Another seed's save or a normal MGS2 one: the client leaves it alone, Death Link too.
+        reason = "this save isn't this seed's" if ctx.save_problem else killable(game, reading, since)
+        if reason:
+            if reason != last_reason:
+                detail(f"Death Link: holding the death from {ctx.pending_death}: {reason}.")
+                last_reason = reason
+            continue
+        source, ctx.pending_death = ctx.pending_death, None
+        if await kill_player(game, detail):
+            ctx.caused_death = True
+            logger.info(f"Death Link: killed by {source}.")
+            try:                                        # say why in the game's item feed
+                c = plugin_link.colour
+                ctx.plugin_link.push_message(c("trap") + "Death Link" + c("text") + " - killed by "
+                                             + c("player") + source)
+            except Exception:
+                pass
+        elif ctx.pending_death is None:
+            ctx.pending_death = source                 # not applied: hold it again
+        last_reason = None
+
+
+
+
+
+
+
 
 
 # --------------------------------------------------------------------------- grants
@@ -672,7 +884,7 @@ def add_ammo(game: Game, slot: str, current: int, amount: int) -> tuple[int, str
 
 class MGS2CommandProcessor(ClientCommandProcessor):
     def _cmd_patch(self, folder: str = "") -> bool:
-        """Prepare MGS2 for Archipelago: patched scripts for the plugin (close the game first). Optionally give the MGS2 folder."""
+        """Prepare MGS2 for Archipelago: install the plugin and its patched scripts (close the game first). Optionally give the MGS2 folder."""
         return self._run_patcher("apply", folder)
 
     def _cmd_unpatch(self, folder: str = "") -> bool:
@@ -711,6 +923,31 @@ class MGS2CommandProcessor(ClientCommandProcessor):
                 self.output("Start MGS2 now.")
         return True
 
+    def _cmd_extract_asi(self, folder: str = "") -> bool:
+        """Save the Archipelago plugin (MGS2Archipelago.asi) that came with this client to a folder, to copy into MGS2's plugins folder yourself. /patch normally installs it."""
+        data = ap_patch.bundled_plugin()
+        if data is None:
+            self.output("No plugin is bundled with this client (a development checkout without a build).")
+            return True
+        target = folder.strip().strip('"') or runtime_dir("plugin")
+        path = os.path.join(target, ap_patch.BUNDLED_ASI)
+        try:
+            os.makedirs(target, exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(data)
+        except OSError as e:
+            self.output(f"Couldn't write {path}: {e}")
+            return True
+        self.output(f"Saved the plugin to {path}. With MGS2 closed, copy it into the plugins folder inside the "
+                    r"MGS2 folder (usually C:\Program Files (x86)\Steam\steamapps\common\MGS2\plugins).")
+        try:
+            os.startfile(target)                        # open the folder (Windows)
+        except (AttributeError, OSError):
+            pass
+        return True
+
+    _cmd_extract_asi.raw_text = True
+
     def _cmd_debug(self) -> bool:
         """Toggle showing detail messages (checks, grants, stage changes) here. They always go to the log file."""
         global DEBUG
@@ -727,8 +964,9 @@ class MGS2CommandProcessor(ClientCommandProcessor):
             return True
         try:
             frame = Frame(game)
-            own = "this seed" if frame.fingerprint == ctx.fingerprint else (
-                "empty (new game)" if frame.fingerprint == 0 else f"OTHER SEED ({frame.fingerprint:#010x})")
+            own = {"ours": "this seed", "new": "empty (new game)",
+                   "vanilla": "empty, NORMAL MGS2 SAVE (no Archipelago mark)"}.get(
+                frame.save_kind(ctx.fingerprint), f"OTHER SEED ({frame.fingerprint:#010x})")
             save = CHAPTER_NAME.get(frame.save_chapter, "unclaimed")
             self.output(f"stage {frame.stage}, story {frame.story}, plant story {frame.plant_story:#x}, "
                         f"{save} save, N {frame.n} of "
@@ -743,6 +981,7 @@ class MGS2CommandProcessor(ClientCommandProcessor):
         return True
 
 
+
 class MGS2Context(CommonContext):
     game = GAME
     items_handling = 0b111
@@ -752,6 +991,8 @@ class MGS2Context(CommonContext):
         super().__init__(server_address, password)
         self.ignore_version = ignore_version
         self.game_mem = Game()
+        self.pending_death: str | None = None   # who sent the death being held (deathlink_receiver)
+        self.caused_death = False                # the current death is one we applied: don't send it back
         self.manifest = [m for m in json.loads(read_resource("ap_manifest.json")) if m["normal"]]
         for m in self.manifest:
             m["chapter"] = chapter_of(m["stage"])   # a flag is only read in a save of its chapter
@@ -763,11 +1004,13 @@ class MGS2Context(CommonContext):
         self.feed_items_seen: int | None = None         # items_received already shown (None: next packet is the baseline)
         self.last_item_sound = 0.0
         self.fingerprint = 0
+        self.save_problem = 0                   # plugin_link.OTHER_SEED_SAVE / VANILLA_SAVE for the loaded save, else 0
         self.location_id: dict[str, int] = {}  # manifest location -> AP id
         self.start_ids: dict[int, list[int]] = {}   # chapter -> AP ids of its Start checks
         self.story_ids: dict[int, tuple[int, int]] = {}   # AP id -> (chapter, story value that sends it)
         self.completion_ids: list[int] = []     # AP ids of COMPLETION_CHECKS; empty = old Tanker-only goal
         self.local_items: dict[int, int] = {}   # own-world location id -> own item id (slot_data); rest is remote
+        self.remote_items: dict[int, int] = {}  # own-world location id -> the slot whose item it holds (slot_data)
         self.location_row: dict[int, dict] = {} # AP location id -> its manifest row (flag, chapter)
         self._local_grants: dict[str, set[int]] | None = None   # save id -> location ids granted at pickup
         self.spoiler_logged_for: str | None = None   # seed the spoiler was written for (once per session)
@@ -823,11 +1066,19 @@ class MGS2Context(CommonContext):
 
     def pickup_name(self, m: dict) -> str:
         """What the Razor should say for this manifest spot: the item's name in capitals
-        if it's one of ours, else ARCHIPELAGO ITEM (another player's, or unknown)."""
-        item = self.local_items.get(self.location_id.get(m["location"], -1))
-        if item is None:
+        if it's one of ours, AP ITEM: <PLAYER> for another player's (the game's pickup names
+        are capitals), else ARCHIPELAGO ITEM (unknown, e.g. a seed from before 0.2.0)."""
+        code = self.location_id.get(m["location"], -1)
+        item = self.local_items.get(code)
+        if item is not None:
+            return self.item_names.lookup_in_game(item, GAME).upper()
+        owner = self.player_names.get(self.remote_items.get(code, -1))
+        if not owner:
             return REMOTE_NAME
-        return self.item_names.lookup_in_game(item, GAME).upper()
+        # Slot names are at most 16 characters, so this fits; cut the name, not the prefix,
+        # if a longer one ever turns up (the plugin link would cut it anywhere).
+        owner = owner.upper().encode("ascii", "replace").decode("ascii")
+        return REMOTE_PREFIX + owner[:PICKUP_NAME_MAX - len(REMOTE_PREFIX)]
 
     async def server_auth(self, password_requested: bool = False):
         if password_requested and not self.password:
@@ -948,6 +1199,13 @@ class MGS2Context(CommonContext):
         self.last_item_sound = now
         self.plugin_link.play_sound()
 
+    def on_deathlink(self, data: dict) -> None:
+        """Another player died: hold the death until this player can be killed (deathlink_receiver)."""
+        super().on_deathlink(data)
+        source = str(data.get("source") or "another player")
+        if self.pending_death is None:
+            self.pending_death = source
+
     def on_package(self, cmd: str, args: dict):
         if cmd == "LocationInfo" and self.spoiler_pending:
             self.spoiler_pending = False
@@ -969,14 +1227,20 @@ class MGS2Context(CommonContext):
         self.feed_items_seen = None   # the next ReceivedItems is the full list: baseline only
         slot_data = args.get("slot_data") or {}
         version = slot_data.get("apworld_version")
-        if version != APWORLD_VERSION:
-            msg = (f"apworld version mismatch: seed has {version!r}, client expects {APWORLD_VERSION!r}. "
-                   "Regenerate the seed with the current apworld.")
+        if not same_minor_version(version, APWORLD_VERSION):
+            msg = (f"apworld version mismatch: seed has {version!r}, client expects "
+                   f"{minor_series(APWORLD_VERSION)}. Use the client from the apworld the seed was "
+                   "generated with, or regenerate the seed with the current apworld.")
             if not self.ignore_version:
                 logger.error(msg + " Client will not touch the game. (--ignore-version to override)")
                 self.seed_version_blocked = str(version)
                 return
             logger.warning(msg + " Continuing because of --ignore-version.")
+        death_link = bool(slot_data.get("death_link"))
+        asyncio.create_task(self.update_death_link(death_link))
+        if death_link:
+            logger.info("Death Link is on for this seed: when you die, everyone with Death Link dies, "
+                        "and the other way round.")
 
         names = self.location_names[GAME]         # id -> name, from the server's data package
         by_name = {name: code for code, name in names.items()}
@@ -1003,18 +1267,20 @@ class MGS2Context(CommonContext):
         # Which spots hold our own items (apworld 0.0.3+). Missing on an older seed: every
         # spot is then treated as remote and named ARCHIPELAGO ITEM.
         self.local_items = {int(code): int(item) for code, item in (slot_data.get("local_items") or {}).items()}
+        # Whose item each other spot holds (apworld 0.2.0+); missing: ARCHIPELAGO ITEM.
+        self.remote_items = {int(code): int(slot) for code, slot in (slot_data.get("remote_items") or {}).items()}
         self.location_row = {self.location_id[m["location"]]: m for m in self.manifest
                              if m["location"] in self.location_id}
         self._local_grants = None                  # reloaded for this seed's fingerprint on first use
 
         seed = f"{self.room_seed_name}|{self.team}|{self.slot}"
         self.fingerprint = (zlib.crc32(seed.encode()) & 0xFFFFFFFF) or 1
-        logger.info(f"MGS2 ready: {len(self.location_id)} locations mapped, {len(self.local_items)} hold your "
-                    f"own items, fingerprint {self.fingerprint:#010x}")
+        logger.info(f"Ready: {len(self.location_id)} locations, {len(self.local_items)} of them hold your own items.")
+        detail(f"  seed fingerprint {self.fingerprint:#010x}")
         self.warned.clear()
         self.ready = True
 
-        # Seed info and spoiler, to the log file only (kept while the game is being tested).
+        # Seed info and spoiler, to the log file only (kept for the beta: helps with bug reports).
         file_only(f"Seed info: seed {self.room_seed_name}, slot {self.username!r} (#{self.slot}), "
                   f"team {self.team}, fingerprint {self.fingerprint:#010x}, apworld {version}, "
                   f"{len(self.server_locations)} locations, {len(self.local_items)} hold own items")
@@ -1092,7 +1358,7 @@ def report_game_items(frame: Frame, before: dict[str, int], after: dict[str, int
                                 if frame.stage in stages and (names is None or name in names)
                                 and (story is None or story[0] <= frame.plant_story <= story[1])),
                                ("an enemy drop or a supply box", None))
-        logger.info(f"FROM GAME {what}: {source}. A real item, not a location check.")
+        logger.info(f"Found {what} from {source}: a normal game item, not an Archipelago check.")
         if in_game and link is not None:
             c = plugin_link.colour
             link.push_message(c("filler") + what + c("text") + f" - {in_game}, not an Archipelago item")
@@ -1119,7 +1385,8 @@ async def game_loop(ctx: MGS2Context) -> None:
         4 s and flashed the "connect the client" notice, 2026-12-04)."""
         live = ctx.server_live()
         if live and ctx.ready:
-            link.update(APWORLD_VERSION, plugin_link.CONNECTED, ctx.username or "")
+            link.update(APWORLD_VERSION, ctx.save_problem or plugin_link.CONNECTED, ctx.username or "",
+                        fingerprint=ctx.fingerprint)
         elif live and ctx.seed_version_blocked is not None:
             link.update(APWORLD_VERSION, plugin_link.SEED_MISMATCH, ctx.username or "", ctx.seed_version_blocked)
         else:
@@ -1144,6 +1411,7 @@ async def game_loop(ctx: MGS2Context) -> None:
             except Exception:
                 pass
         if not game.attached():
+            ctx.save_problem = 0
             continue
         try:
             frame = Frame(game)
@@ -1161,6 +1429,7 @@ async def game_loop(ctx: MGS2Context) -> None:
             from_gameplay = not (last_stage is None or last_stage == "" or last_stage.startswith("n_"))
             if not from_gameplay:
                 loaded_save, caught_up = True, 0        # from the title screen (or the client just started)
+                ctx.warned -= {"other-seed", "vanilla-save"}   # say it again for each save loaded
             detail(f"[stage {frame.stage}] story {frame.story}")
             last_stage, stable_since = frame.stage, now
         gameplay = frame.chapter is not None
@@ -1170,6 +1439,12 @@ async def game_loop(ctx: MGS2Context) -> None:
         # title screen (a save loading). Olga's gift runs ~1.3 s into w00c, inside STABLE_SECONDS
         # (2026-12-06: refighting her said nothing).
         event_live = stable or (gameplay and from_gameplay and now > stable_since)
+        # The loaded save, for the plugin's status line (only in game, on the patched game:
+        # an unpatched game is normal MGS2 on purpose).
+        kind = frame.save_kind(ctx.fingerprint) if gameplay and ctx.ready else "ours"
+        if ctx.plugin_link.plugin_mode() != plugin_link.MODE_ARCHIPELAGO:
+            kind = "ours"
+        ctx.save_problem = {"other": plugin_link.OTHER_SEED_SAVE, "vanilla": plugin_link.VANILLA_SAVE}.get(kind, 0)
         if not stable:
             last_inventory = None   # stage loads, saves loading, Arsenal confiscation: start a fresh baseline
 
@@ -1184,7 +1459,7 @@ async def game_loop(ctx: MGS2Context) -> None:
         # area's pickups spawned; 0.9.0 test). A save from another seed clears it, and the
         # plugin then leaves the pickups on the Razor name below (RAZOR = not connected).
         try:
-            names_ok = ctx.ready and ctx.server_live() and frame.fingerprint in (0, ctx.fingerprint)
+            names_ok = ctx.ready and ctx.server_live() and frame.save_kind(ctx.fingerprint) in ("ours", "new")
             done = ctx.checked_locations | ctx.locations_checked
             # Already-checked spots keep their plain name (a "COLLECTED:" prefix was tried and
             # dropped, 2026-12-05): picking one up again says so in the item feed instead.
@@ -1270,8 +1545,23 @@ async def game_loop(ctx: MGS2Context) -> None:
             # --- seed guard / new game
             if frame.fingerprint != ctx.fingerprint:
                 if frame.fingerprint != 0:
-                    ctx.warn_once("other-seed", f"This save belongs to a different seed "
-                                  f"(fingerprint {frame.fingerprint:#010x}). Not touching it.")
+                    if "other-seed" not in ctx.warned:
+                        ctx.warn_once("other-seed", f"This save belongs to a different seed (fingerprint "
+                                      f"{frame.fingerprint:#010x}), so the client won't touch it: nothing is "
+                                      f"sent or given. Load a save from this seed, or start a new game.", red=True)
+                        ctx.plugin_link.push_message(plugin_link.colour("trap") + "This save is from another seed"
+                                                     + plugin_link.colour("text")
+                                                     + " - load this seed's save, or start a new game")
+                    continue
+                if not frame.ap_save:
+                    # Only in game: the startup screens run the new-game setup unpatched first.
+                    if stable and "vanilla-save" not in ctx.warned:
+                        ctx.warn_once("vanilla-save", "This is a normal MGS2 save, not an Archipelago one, so the "
+                                      "client won't touch it: nothing is sent or given. Start a new game "
+                                      "to play Archipelago.", red=True)
+                        ctx.plugin_link.push_message(plugin_link.colour("trap") + "Not an Archipelago save"
+                                                     + plugin_link.colour("text")
+                                                     + " - start a new game to play Archipelago")
                     continue
                 if not stable:
                     continue
@@ -1368,9 +1658,9 @@ async def game_loop(ctx: MGS2Context) -> None:
                     # grants marked its flag) happened again (an older save, refought):
                     # its flag is only written when the event happens. Nothing to give, but
                     # say so.
-                    logger.info(f"ALREADY CHECKED {m['location']}: "
-                                + ("picked up again" if m.get("razor") else "happened again")
-                                + ", not granted again")
+                    logger.info(f"Already checked: {m['location']} "
+                                + ("(picked up again)" if m.get("razor") else "(happened again)")
+                                + ", nothing given again.")
                     c = plugin_link.colour
                     ctx.plugin_link.push_message(
                         c("text") + "Already collected " + c("location") + m["location"]
@@ -1394,10 +1684,10 @@ async def game_loop(ctx: MGS2Context) -> None:
                         entry = grant_entry(ctx.item_names.lookup_in_game(item, GAME)) if item is not None else None
                         other_chapter = entry is not None and entry[0] != frame.save_chapter
                         give_now = index is not None and index >= frame.n and not other_chapter
-                        logger.info(f"ALREADY CHECKED {m['location']}: "
-                                    + ("picked up again" if m.get("razor") else "happened again")
-                                    + (" (this save hadn't had its item yet: given)" if give_now
-                                       else ", not granted again"))
+                        logger.info(f"Already checked: {m['location']} "
+                                    + ("(picked up again)" if m.get("razor") else "(happened again)")
+                                    + (": this save didn't have its item yet, so it's given now." if give_now
+                                       else ", nothing given again."))
                         if not give_now:
                             c = plugin_link.colour
                             ctx.plugin_link.push_message(
@@ -1440,8 +1730,8 @@ async def game_loop(ctx: MGS2Context) -> None:
                 if won:
                     ctx.finished_game = True
                     await ctx.send_msgs([{"cmd": "StatusUpdate", "status": ClientStatus.CLIENT_GOAL}])
-                    logger.info("VICTORY sent: " + ("Tanker and Plant cleared." if ctx.completion_ids
-                                                    else f"Tanker story {frame.story}."))
+                    logger.info("Goal complete: " + ("Tanker and Plant cleared." if ctx.completion_ids
+                                                     else "Tanker cleared.") + " Sent to the server.")
 
             # --- grants
             if not stable:
@@ -1560,6 +1850,7 @@ async def main(args) -> None:
     ctx.auth = args.name
     ctx.server_task = asyncio.create_task(server_loop(ctx), name="server loop")
     loop_task = asyncio.create_task(game_loop(ctx), name="game loop")
+    deathlink_task = asyncio.create_task(deathlink_receiver(ctx), name="death link")
     if gui_enabled:
         ctx.run_gui()
     ctx.run_cli()
@@ -1567,6 +1858,7 @@ async def main(args) -> None:
     await ctx.exit_event.wait()
     ctx.server_address = None
     loop_task.cancel()
+    deathlink_task.cancel()
     await ctx.shutdown()
 
 

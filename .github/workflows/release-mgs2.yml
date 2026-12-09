@@ -1,5 +1,7 @@
-# Build mgs2.apworld and the MGS2Archipelago.asi plugin, test, tag the commit and publish a
-# GitHub Release with both (plus the YAML template).
+# Build the MGS2Archipelago.asi plugin and mgs2.apworld (with the plugin bundled inside, which
+# /patch installs), test, tag the commit and publish a GitHub Release with the apworld and the
+# YAML template. The .asi is not a release asset (players never handle it; /extract_asi saves it
+# if needed); it stays downloadable as this run's build artifact.
 #
 # The version comes from the committed files: world_version in
 # worlds/mgs2/archipelago.json and APWORLD_VERSION in worlds/mgs2/Config/Config.py.
@@ -75,13 +77,13 @@ jobs:
           python Generate.py --player_files_path tools/ci_players --outputpath ci_output --seed 1
           ls ci_output/*.zip
 
-      - name: Build mgs2.apworld
-        run: python tools/build_apworld.py --expect "$VERSION" --out dist
-
       - uses: actions/download-artifact@v4
         with:
           name: MGS2Archipelago.asi
           path: dist
+
+      - name: Build mgs2.apworld (plugin bundled)
+        run: python tools/build_apworld.py --expect "$VERSION" --asi dist/MGS2Archipelago.asi --out dist
 
       - name: Create the tag and the release
         env:
@@ -100,17 +102,13 @@ jobs:
           > **Heads up:** while the AP world was written by myself without AI assistance, the AP client was vibe-coded (written with heavy AI assistance). It's been
           > playtested, but expect rough edges, and please report anything odd with your client log.
 
-          > **Requires MGSHDFix.** Install [MGSHDFix](https://github.com/ShizCalev/MGSHDFix/releases) in your MGS2 folder
-          > first: it loads the Archipelago plugin (MGS2Archipelago.asi, attached below), so nothing works without it,
-          > and /patch refuses to run until it's installed.
-
           ***
 
           ***
           **Setup guide:** [setup_en.md](${docs}/setup_en.md)
           **Game info:** [en_Metal_Gear_Solid_2_Sons_of_Liberty.md](${docs}/en_Metal_Gear_Solid_2_Sons_of_Liberty.md)
           EOF
-          gh release create "$TAG" dist/mgs2.apworld dist/MGS2Archipelago.asi tools/ci_players/MGS2.yaml \
+          gh release create "$TAG" dist/mgs2.apworld tools/ci_players/MGS2.yaml \
             --target "$GITHUB_SHA" \
             --title "v$VERSION" \
             --notes-file release_body.md

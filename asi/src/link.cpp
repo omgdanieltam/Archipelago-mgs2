@@ -7,7 +7,10 @@
 //   8   u32      layout version (4)
 //   12  u32      client heartbeat, bumped on every client poll (~4 times a second)
 //   16  u32      connection state: 0 not connected, 1 connected, 2 connected but the
-//                seed's apworld version doesn't match (the client won't touch the game)
+//                seed's apworld version doesn't match (the client won't touch the game),
+//                3 connected but the loaded save is from another seed, 4 connected but the
+//                loaded save is a normal MGS2 one (no Archipelago save mark); the client
+//                leaves those saves alone
 //   20  u32      sequence: odd while the client is writing, even when done
 //   24  char[32] client (apworld) version, NUL-terminated UTF-8
 //   56  char[64] slot name, NUL-terminated UTF-8 (empty when not connected)
@@ -17,6 +20,7 @@
 //   188 u32      plugin frame heartbeat (written by the plugin, every game frame)
 //   192 u32      sound request counter (client bumps it per request; see sound.cpp)
 //   196 u32      requested sound id (0 = the item sound from the plugin's INI)
+//   216 u32      the connected seed's fingerprint (0 when not connected)
 //   212 u32      plugin mode (written by the plugin): 0 starting up, 1 normal MGS2 (not
 //                patched), 2 Archipelago. The client only changes the game in mode 2.
 //   208 u32      item classes that play the item sound ([sound] classes): AP item-flag mask,
@@ -61,7 +65,8 @@ constexpr std::size_t kHeartbeat = 12, kConnected = 16, kSequence = 20, kClientV
                       kPluginVersion = 120, kSeedVersion = 152;
 constexpr std::size_t kClientVersionSize = 32, kSlotSize = 64, kPluginVersionSize = 32, kSeedVersionSize = 32;
 constexpr std::size_t kMessageCount = 256, kMessages = 512, kMessageSlots = 16, kMessageSize = 256;
-constexpr std::size_t kCapabilities = 184, kFrameHeartbeat = 188, kMode = 212, kBatchStatus = 32768 + 4;
+constexpr std::size_t kCapabilities = 184, kFrameHeartbeat = 188, kMode = 212, kSeedFingerprint = 216,
+                      kBatchStatus = 32768 + 4;
 constexpr std::size_t kNamesGeneration = 8192, kNamesCount = 8196, kNames = 8200, kNameEntry = 48, kMaxNames = 500;
 
 volatile std::uint8_t* g_block = nullptr;
@@ -128,8 +133,10 @@ Status poll() {
         Status s;
         const auto heartbeat = read_u32(kHeartbeat);
         const auto state = read_u32(kConnected);
-        s.connected = state == 1;
+        s.connected = state == 1 || state == 3 || state == 4;
         s.seed_mismatch = state == 2;
+        s.other_seed_save = state == 3;
+        s.vanilla_save = state == 4;
         s.client_version = read_string(kClientVersion, kClientVersionSize);
         s.slot = read_string(kSlot, kSlotSize);
         if (s.seed_mismatch) s.seed_version = read_string(kSeedVersion, kSeedVersionSize);
@@ -143,7 +150,7 @@ Status poll() {
                 g_heartbeat_known = true;
             }
             s.client_running = g_heartbeat_seen_at && now - g_heartbeat_seen_at < kClientTimeoutMs;
-            if (!s.client_running) s.connected = s.seed_mismatch = false;
+            if (!s.client_running) s.connected = s.seed_mismatch = s.other_seed_save = s.vanilla_save = false;
             g_last = std::move(s);
         }
     }
@@ -206,6 +213,10 @@ const char* pickup_name(std::uint16_t flag) {
     }
     const auto it = g_names.find(flag);
     return it == g_names.end() ? nullptr : it->second;
+}
+
+std::uint32_t seed_fingerprint() {
+    return g_block ? read_u32(kSeedFingerprint) : 0;
 }
 
 volatile std::uint8_t* at(std::size_t offset) {

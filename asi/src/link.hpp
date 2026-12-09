@@ -17,6 +17,8 @@ struct Status {
     bool client_running = false;  // the client's heartbeat moved in the last few seconds
     bool connected = false;       // connected to the AP server and playing the seed
     bool seed_mismatch = false;   // connected, but the seed was made with another apworld version
+    bool other_seed_save = false; // connected, but the loaded save is from another seed
+    bool vanilla_save = false;    // connected, but the loaded save is a normal MGS2 one
     std::string client_version;   // the client's apworld version ("" until first seen)
     std::string slot;             // slot name while connected (or seed_mismatch)
     std::string seed_version;     // the seed's apworld version, when seed_mismatch
@@ -37,6 +39,10 @@ const char* pickup_name(std::uint16_t flag);
 // Spots the connected seed has already checked: (location flag, chapter) pairs, and the
 // seed's fingerprint. False if none could be read (no link, or torn by a client write).
 bool checked_spots(std::uint32_t& fingerprint, std::vector<std::pair<std::uint16_t, std::uint8_t>>& out);
+
+// The connected seed's fingerprint (what the client stamps into its saves at varbuf 0x2FC),
+// or 0 when the client isn't connected. Game thread.
+std::uint32_t seed_fingerprint();
 
 // Raw access to the shared block (nullptr before open() or past its end), for grants.cpp.
 volatile std::uint8_t* at(std::size_t offset);

@@ -51,7 +51,16 @@ class MGS2World(World):
             for location in self.multiworld.get_locations(self.player)
             if location.address is not None and location.item and location.item.player == self.player
         }
+        # Spots holding another player's item -> that player's slot, so the client can name
+        # the pickup after them (AP ITEM: <PLAYER>).
+        remote_items = {
+            str(location.address): location.item.player
+            for location in self.multiworld.get_locations(self.player)
+            if location.address is not None and location.item and location.item.player != self.player
+        }
         return {
             "apworld_version": Config.APWORLD_VERSION,
             "local_items": local_items,
+            "remote_items": remote_items,
+            "death_link": bool(self.options.death_link.value),
         }

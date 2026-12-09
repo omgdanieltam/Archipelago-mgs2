@@ -5,13 +5,14 @@
 - **Metal Gear Solid 2** from the **Master Collection on Steam** (Windows).
 - **[Archipelago](https://github.com/ArchipelagoMW/Archipelago/releases)**, version 0.6.7 or newer.
 - **`mgs2.apworld`**, from the [MGS2 apworld releases](https://github.com/omgdanieltam/Archipelago-mgs2/releases).
-  The template `MGS2.yaml` is attached to each release too.
+  The template [`MGS2.yaml`](https://github.com/omgdanieltam/Archipelago-mgs2/releases/latest/download/MGS2.yaml)
+  is attached to each release too (see Creating your YAML).
 - **[MGSHDFix](https://github.com/ShizCalev/MGSHDFix/releases)**, installed in the MGS2 folder.
   It installs the loader that runs the Archipelago plugin.
-- **The Archipelago plugin**, `MGS2Archipelago.asi`, from the same release as the apworld.
 
-You don't need Python or anything else: the MGS2 client and patcher come inside `mgs2.apworld`
-and run from the Archipelago Launcher.
+You don't need Python or anything else: the MGS2 client, the patcher and the Archipelago plugin
+(`MGS2Archipelago.asi`) all come inside `mgs2.apworld` and run from the Archipelago Launcher.
+`/patch` installs the plugin for you.
 
 ## Installing
 
@@ -20,8 +21,7 @@ and run from the Archipelago Launcher.
    also copy the file there yourself.)
 3. Install MGSHDFix in the MGS2 folder (follow its instructions), and start MGS2 once to check it
    works.
-4. Copy `MGS2Archipelago.asi` (from the release) into the `plugins` folder inside the MGS2
-   folder, next to `MGSHDFix.asi`. This is typically in `C:\Program Files (x86)\Steam\steamapps\common\MGS2\plugins`
+4. Patch the game (next section). That also installs the Archipelago plugin.
 
 The plugin shows a small status line in the bottom-left corner of the game (versions, and
 whether the client is connected), and your item finds in the top-left. Each pickup shows
@@ -31,12 +31,13 @@ receive a progression or useful item from another player (settings in
 
 ## Patching the game (once)
 
-The game's own files are never changed. `/patch` builds patched copies of the game's stage
-scripts in the plugin's folder (`plugins\MGS2Archipelago`), and the plugin swaps them in as
+The game's own files are never changed. `/patch` installs the Archipelago plugin
+(`plugins\MGS2Archipelago.asi`, next to `MGSHDFix.asi`) and builds patched copies of the game's
+stage scripts in the plugin's folder (`plugins\MGS2Archipelago`); the plugin swaps them in as
 each area loads.
 
-Install MGSHDFix and the Archipelago plugin first (see Installing above), and start the game once
-so MGSHDFix creates its settings. `/patch` refuses to run without MGSHDFix: it's what loads the
+Install MGSHDFix first (see Installing above), and start the game once so MGSHDFix creates its
+settings. `/patch` refuses to run without MGSHDFix: it's what loads the
 plugin, so nothing would work without it.
 
 1. **Close MGS2.** The plugin reads its patched scripts when the game starts.
@@ -45,8 +46,8 @@ plugin, so nothing would work without it.
    the game, give the folder: `/patch C:\Program Files (x86)\Steam\steamapps\common\MGS2`
 
 The patch is the same for every seed, so you only do this once, not per session or per seed.
-Run it again after **updating the MGS2 apworld**: a new version can change the patch, and the
-client and the game's item feed tell you when it's needed. Game updates and "Verify integrity of
+Run it again after **updating the MGS2 apworld**: a new version can change the patch or the
+plugin, and the client and the game's item feed tell you when it's needed. Game updates and "Verify integrity of
 game files" don't undo it. After a game update that
 changes the scripts, run `/patch` again: until then, the changed areas play unpatched (the
 plugin only patches scripts it recognises). The client warns you when something is missing.
@@ -61,8 +62,11 @@ off again in the MGSHDFix Config Tool.
 
 ## Creating your YAML
 
-The release includes a template, `MGS2.yaml`. Open it in a text editor and set `name` to your slot
-name (it must be unique among the players in the multiworld):
+Download the template,
+[`MGS2.yaml`](https://github.com/omgdanieltam/Archipelago-mgs2/releases/latest/download/MGS2.yaml)
+(attached to every [release](https://github.com/omgdanieltam/Archipelago-mgs2/releases)), and open it
+in a text editor. Set `name` to your slot name (it must be unique among the players in the
+multiworld), and choose your options:
 
 ```yaml
 name: YourSlotName
@@ -70,7 +74,19 @@ game: "Metal Gear Solid 2: Sons of Liberty"
 "Metal Gear Solid 2: Sons of Liberty":
   progression_balancing: 50
   accessibility: full
+  death_link: false   # true: when you die, everyone with Death Link dies, and the other way round
 ```
+
+- **`death_link`**: `true` turns on Death Link. Your deaths (losing all HP, a fall, any game
+  over) are sent to everyone else with Death Link on, and theirs kill you. A death you receive
+  waits until you're in control (not on the title screen, in a cutscene, on a codec call or in
+  a menu), and one that arrives while you're already dead is ignored. See the
+  [game info page](en_Metal_Gear_Solid_2_Sons_of_Liberty.md) for details.
+- `progression_balancing` and `accessibility` are Archipelago's standard options; the defaults
+  are fine.
+
+You can also make a template from the Launcher (**Generate Template Options**), once
+`mgs2.apworld` is installed.
 
 Give it to whoever generates the multiworld, or generate it yourself together with the other
 players' YAMLs.
@@ -137,15 +153,19 @@ Host the generated multiworld with the Launcher's **Host** option, then connect 
 
 ## Switching Rooms
 
-Each save remembers the seed it belongs to. A save from another seed is left alone by the client
-(it says so); start a new game for the new seed. The patch doesn't change between seeds.
+Each save remembers the seed it belongs to. A save from another seed is left alone by the client:
+nothing is sent or given, the client and the game's item feed say so, and its pickups say
+**INVALID AP SEED**. Start a new game for the new seed (or load a save from it). The patch
+doesn't change between seeds.
+
+Normal MGS2 saves (made without the patch) are left alone the same way: their pickups say **INVALID
+AP SAVE**. Only a new game started on the patched game becomes an Archipelago save.
 
 ## Going back to normal MGS2
 
 With the patched scripts in place, every item spot is an Archipelago pickup. For a normal
 playthrough, close the game and run `/unpatch` in the client, which removes the plugin's
-patched scripts. Run `/patch` again before your next Archipelago game. Keep Archipelago saves in
-separate save slots from normal playthroughs.
+patched scripts. Keep Archipelago saves in separate save slots from normal playthroughs.
 
 ## Troubleshooting
 
@@ -161,8 +181,15 @@ separate save slots from normal playthroughs.
   patched. Close the game, run `/patch`, start it again. Until then, checks and items may be
   wrong.
 - **The status line in the bottom-left doesn't appear**: the plugin isn't loading. Check that
-  MGSHDFix works on its own, and that `MGS2Archipelago.asi` is in the `plugins` folder.
+  MGSHDFix works on its own, and that `MGS2Archipelago.asi` is in the `plugins` folder (`/patch`
+  puts it there).
+- **`/patch` couldn't install the plugin**: close MGS2 and try again. If it still fails, type
+  `/extract_asi`: the client saves `MGS2Archipelago.asi` to a folder and opens it, and you copy
+  the file into the `plugins` folder inside the MGS2 folder yourself.
   The plugin's log is `plugins\MGS2Archipelago.log`; include it when reporting a problem.
+- **"This save is from another seed"** or **"Not an Archipelago save"** (pickups say **INVALID
+  AP SEED** or **INVALID AP SAVE**): the loaded save doesn't belong to this seed, so the client
+  leaves it alone. Load a save from this seed, or start a new game.
 - **The client can't attach to the game**: start the Archipelago Launcher as administrator.
 - **Logs**: the client's log is in Archipelago's `logs` folder (`MGS2Client_<date>.txt`). Include
   it when reporting a problem.

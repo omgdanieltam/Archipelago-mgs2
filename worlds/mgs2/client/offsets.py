@@ -29,6 +29,22 @@ CURRENT_STAGE_OFFSET = 0x2C
 CURRENT_STAGE_LENGTH = 4
 CURRENT_DIFFICULTY_OFFSET = 0x10
 
+# Death Link (verified on the Tanker and the Plant, 2026-12-08).
+# From the MGS2 cheat trainer (MGS2ApplicationNavigator.cs), which uses the same player pointer.
+PLAYER_HP_OFFSET = 0xFA              # u16, current HP; a read-only copy (writing it does nothing)
+PLAYER_MAX_HP_OFFSET = 0xFC          # u16, max HP
+PLAYER_CONTINUES_OFFSET = 0x132      # i16, continues this game (game-stats block 0x12E, +4)
+MODIFIABLE_HP_POINTER_RVA = 0x017DF780   # holds a pointer; the HP the game uses is at +0x8D2
+MODIFIABLE_HP_OFFSET = 0x8D2         # u16
+PLAYER_EQUIPPED_ITEM_OFFSET = 0x106  # u16 item slot (index / 2 + 1, 0 = none); the patcher's EQUIPPED
+RATION_SLOT = 1                      # equipped at 0 HP, the game eats it instead of a game over
+# Death state, found by comparing memory snapshots of game states (2026-12-08). Module globals
+# (module_base + RVA).
+DEAD_FLAG_RVA = 0x17DF869            # u8: 1 from the moment the player dies until the area
+                                     # reloads (Continue); left at 1 after Exit (trust it in gameplay only)
+GAME_OVER_SCREEN_RVA = 0x17B49C8     # u8: 1 on the game over screen (~4.5 s after dying) until the reload
+                                     # (not used yet; the dead flag covers Death Link)
+
 # Player position, found with findpos.py (see FINDINGS.md section 3).
 # Stored as signed integers, NOT floats. The axis order matches the randomizer's
 # own Location(posX, posZ, posY, rot) constructor -- height sits in the middle.

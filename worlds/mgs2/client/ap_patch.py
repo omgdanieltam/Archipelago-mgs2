@@ -44,6 +44,8 @@ Beyond the world spawns (EXTRA below, all same-length byte edits):
       Camera (the randomizer's FixW00aDemoBug).
     - n_title: Raiden's start kit (Binoculars, A.P. Sensor) is emptied the
       same way; the client sends the Plant Start checks.
+    - n_title: a new game sets the "Archipelago save" mark (varbuf 0x2F6 = 1,
+      AP_SAVE_MARK), so a normal MGS2 save can't be taken over by the client.
 
 Scripted rewards (REWARDS below): each item write in the reward script
 becomes a call to a new proc that sets the reward's flag and gives nothing:
@@ -60,6 +62,7 @@ Usage (from a checkout; players use the client's /patch and /unpatch instead):
 """
 
 import argparse
+import functools
 import hashlib
 import json
 import os
@@ -143,6 +146,55 @@ def find_install() -> str | None:
 PLUGIN_ASI = os.path.join("plugins", "MGS2Archipelago.asi")
 MGSHDFIX_ASI = os.path.join("plugins", "MGSHDFix.asi")
 ASI_LOADER = "winhttp.dll"          # Ultimate ASI Loader, as MGSHDFix installs it
+# The plugin ships inside the .apworld (tools/build_apworld.py --asi) and /patch installs it,
+# so it always matches the client. A checkout has no bundled copy: it uses the local build.
+BUNDLED_ASI = "MGS2Archipelago.asi"
+CHECKOUT_ASI = os.path.join(ROOT, "..", "..", "..", "asi", "build", "Release", BUNDLED_ASI)
+
+
+@functools.lru_cache(maxsize=1)
+def bundled_plugin() -> bytes | None:
+    """The plugin this client came with (None: not bundled, e.g. a checkout with no build)."""
+    try:
+        return read_resource(BUNDLED_ASI)
+    except (OSError, FileNotFoundError):
+        pass
+    try:
+        with open(CHECKOUT_ASI, "rb") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def plugin_outdated(install: str) -> bool:
+    """The installed plugin isn't the one bundled with this client (False if none is bundled)."""
+    bundled = bundled_plugin()
+    if bundled is None:
+        return False
+    try:
+        with open(os.path.join(install, PLUGIN_ASI), "rb") as f:
+            return f.read() != bundled
+    except OSError:
+        return True
+
+
+def install_plugin(install: str) -> str:
+    """Copy the bundled plugin into the plugins folder if it's missing or different. Returns a note
+    for the player. Raises SystemExit if it can't be written (game running, permissions)."""
+    bundled = bundled_plugin()
+    if bundled is None:
+        return "No plugin bundled with this client (a development checkout without a build): install it yourself."
+    if not plugin_outdated(install):
+        return "The Archipelago plugin is up to date."
+    path = os.path.join(install, PLUGIN_ASI)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(bundled)
+    except OSError as e:
+        raise SystemExit(f"Couldn't install the Archipelago plugin into {path} ({e}). Close MGS2 and try again, "
+                         "or type /extract_asi and copy the file there yourself.")
+    return f"Installed the Archipelago plugin ({PLUGIN_ASI})."
 MGSHDFIX_SETTINGS = os.path.join("plugins", "MGSHDFix.settings")
 
 
@@ -201,7 +253,11 @@ def setup_problems(install: str) -> list[str]:
         problems.append("MGSHDFix isn't installed in the MGS2 folder; Archipelago needs it "
                         "(it loads the Archipelago plugin).")
     if not os.path.isfile(os.path.join(install, PLUGIN_ASI)):
-        problems.append(f"The Archipelago plugin isn't installed: {PLUGIN_ASI} is missing.")
+        problems.append(f"The Archipelago plugin isn't installed ({PLUGIN_ASI} is missing): close the game "
+                        "and type /patch.")
+    elif plugin_outdated(install):
+        problems.append("The Archipelago plugin is from a different version of the MGS2 apworld: close the "
+                        "game and type /patch.")
     if is_patched(install):
         problems.append("MGS2's game files are still patched the old way: close the game and type /patch "
                         "to switch to the plugin.")
@@ -442,6 +498,20 @@ def apply_razor_max(raw: bytes) -> tuple[bytes, list[str]]:
 KIT_ITEMS = bytes.fromhex("218001ecf1c1c2" + "c1" * 16 + "c2" + "c1" * 3 + "c2" + "c1" * 3 + "1406027d")
 # Raiden: Binoculars (slot 14) = 1, A.P. Sensor (slot 25) = varbuf_0x27D, like Snake's.
 RAIDEN_KIT_ITEMS = bytes.fromhex("2180033cf1c1c2" + "c1" * 13 + "c2" + "c1" * 10 + "1406027d")
+# "Archipelago save" mark: a new game started on the patched game sets varbuf byte AP_SAVE_MARK
+# to 1, so the client (and the plugin) can tell it from a normal MGS2 save, which never has
+# it. Both have no seed fingerprint until the client stamps one, and only the first may be
+# taken over (2026-12-06: a vanilla save loaded while connected was given every item).
+# n_title's new-game setup (proc 0x565ACB, from 0x7CF0E5's proc 0xB22659) zeroes our bytes
+# one value per byte; .command(0xC74F97, varbuf_0x2E4[0,25], 0 x 25) covers 0x2E4-0x2FC, so
+# the value for AP_SAVE_MARK becomes 1, after the reset. A Load replaces the varbuf with the
+# save's, so the title screen running the same setup (proc 0xBBE96D) marks nothing.
+AP_SAVE_MARK = 0x2F6
+AP_SAVE_CLEAR_BASE = 0x2E4
+AP_SAVE_CLEAR = bytes.fromhex("06974fc7" "220002e4" "dac1") + b"\xc1" * 25 + b"\x00"
+AP_SAVE_SET = bytearray(AP_SAVE_CLEAR)
+AP_SAVE_SET[10 + AP_SAVE_MARK - AP_SAVE_CLEAR_BASE] = g.value(1)[0]
+AP_SAVE_SET = bytes(AP_SAVE_SET)
 # Boss-fight supplies (the drops when a fight starts, and the trap that re-spawns them
 # while you're low) stay vanilla and are not locations; gen_fields.FIGHT_SUPPLIES keeps
 # them out. The exception is the Fortune fight, which reuses two Sea Dock spots that are
@@ -547,6 +617,7 @@ EXTRA: dict[str, list[tuple[str, bytes, bytes, int]]] = {
          KIT_ITEMS, bytes.fromhex("218001ecf1c1c2" + "c1" * 24 + "06000000"), 5),
         ("Raiden start kit items: Binoculars, A.P. Sensor -> 0",
          RAIDEN_KIT_ITEMS, bytes.fromhex("2180033cf1c1c2" + "c1" * 24 + "06000000"), 5),
+        (f"new game: Archipelago save mark (varbuf {AP_SAVE_MARK:#x} = 1)", AP_SAVE_CLEAR, AP_SAVE_SET, 1),
     ],
     "w00a": [
         ("Camera = 0 on arrival -> Razor = 0",
@@ -793,6 +864,8 @@ CLEAR_INVENTORY = bytes.fromhex("69" "c92b08" "04" "06f5a56f" "00")    # .comman
 def keep_blade_at_solidus(script: g.Gcx, used_flags: set[int]) -> list[str]:
     if BLADE_NOTE in used_flags:
         raise SystemExit(f"varbuf {BLADE_NOTE:#x} is a location flag now; move BLADE_NOTE")
+    if AP_SAVE_MARK in used_flags:
+        raise SystemExit(f"varbuf {AP_SAVE_MARK:#x} is a location flag now; move AP_SAVE_MARK")
     offset = dict(script.table)[SOLIDUS_SETUP_PROC]
     proc = script.proc_bytes(SOLIDUS_SETUP_PROC)
     if proc.count(CLEAR_INVENTORY) != 1:
@@ -1123,6 +1196,7 @@ def run(mode: str, install: str, write_manifest: bool = True, out=print) -> str:
     if mode == "dry-run":
         return f"Dry run: {len(built)} stage files built, nothing written to the game."
     summary = write_plugin_scripts(install, built, originals)
+    summary += " " + install_plugin(install)
     try:
         note = enable_ending_skip(install)
     except (OSError, UnicodeDecodeError) as e:      # not worth failing the patch over
