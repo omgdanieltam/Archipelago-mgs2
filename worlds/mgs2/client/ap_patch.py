@@ -893,6 +893,67 @@ def keep_blade_at_solidus(script: g.Gcx, used_flags: set[int]) -> list[str]:
     return [f"  Solidus: inventory clear keeps an AP HF Blade (proc {SOLIDUS_PROC:#x}, note in varbuf {BLADE_NOTE:#x})"]
 
 
+# ---------------------------------------------------------------- chapter shortcuts
+#
+# planning/FEATURE_IDEAS.md #7, "Start sequence". n_title's Plant start (proc 0xBDF1C:
+# new-game setup, story = 0, .load("museum") 'r' r_plt1) reads the note byte
+# SHORTCUT_NOTE *before* its setup, which clears it (T1, 2026-12-13): 0 -> the original
+# proc; bit + 1 -> that shortcut's start (the same proc with the start story, the resume
+# flag byte for Arsenal, and .load(<cutscene stage>) 'r' <area>); anything else -> the
+# original (so an unknown note can't stall a new game). The plugin writes the note at the
+# New Game start (menu.cpp) and copies the snapshot as the cutscene loads (shortcuts.cpp).
+PLANT_START = 0xBDF1C
+SHORTCUT_NOTE = 0x240
+SHORTCUT_NORMAL_PROC = 0xA9FFF0            # + bit + 1 for each shortcut's start
+SHORTCUT_RESUME = 0x7D                     # resume flag bits (d070p09 tests bit 3)
+LOAD_COMMAND = 0x37C884                    # .load
+STORY_VAR = bytes.fromhex("11000068")      # varbuf_0x68 (u16)
+
+
+def load_command(stage: str, area: str) -> bytes:
+    """.load("<stage>") .param('r') { "<area>" }, as n_title encodes it."""
+    arg = b"\x07" + bytes([len(stage) + 1]) + stage.encode("ascii") + b"\0"
+    r = g.element(5, b"r" + b"\x07" + bytes([len(area) + 1]) + area.encode("ascii") + b"\0")
+    return g.element(6, LOAD_COMMAND.to_bytes(3, "little") + bytes([len(arg)]) + arg + r + b"\0")
+
+
+def shortcut_start(proc: bytes, story: int, stage: str, area: str, resume: int | None) -> bytes:
+    """The Plant start proc with a shortcut's start story (and resume flag) and its load."""
+    story_zero = g.expr(STORY_VAR, g.value(0), g.ASSIGN)
+    museum = load_command("museum", "r_plt1")
+    if proc[0] != 0x8D or proc[-1] != 0 or proc.count(story_zero) != 1 or proc.count(museum) != 1:
+        raise SystemExit("n_title Plant start (proc 0xBDF1C) isn't the expected shape")
+    start = g.expr(STORY_VAR, g.value(story), g.ASSIGN)
+    if resume is not None:
+        start += g.expr(g.varbuf_byte(SHORTCUT_RESUME), g.value(resume), g.ASSIGN)
+    body = proc[2:].replace(story_zero, start).replace(museum, load_command(stage, area))
+    return g.element(8, body)
+
+
+def add_shortcut_starts(script: g.Gcx) -> list[str]:
+    table = json.loads(read_resource("shortcuts.json"))["shortcuts"]
+    theater = script.proc_bytes(0x52DBC8)                 # Casting Theater: .load("d010p01") 'r' r_plt7
+    if load_command("d010p01", "r_plt7") not in theater:
+        raise SystemExit("n_title: .load encoding doesn't match the Casting Theater's")
+    original = script.proc_bytes(PLANT_START)
+    ids = {SHORTCUT_NORMAL_PROC + i for i in range(len(table) + 1)}
+    if ids & script.ids():
+        raise SystemExit("n_title: shortcut proc ids already in use")
+    script.add_proc(SHORTCUT_NORMAL_PROC, original)
+    note = g.varbuf_byte(SHORTCUT_NOTE)
+    branches = [g.if_(g.expr(note, g.value(0), g.EQ), g.block(g.call(SHORTCUT_NORMAL_PROC)))]
+    for s in sorted(table, key=lambda s: s["bit"]):
+        proc_id = SHORTCUT_NORMAL_PROC + s["bit"] + 1
+        script.add_proc(proc_id, shortcut_start(original, s["start_story"], s["stage"], s["area"], s["resume_flag"]))
+        branches.append(g.if_(g.expr(note, g.value(s["bit"] + 1), g.EQ), g.block(g.call(proc_id))))
+    branches.append(g.if_(g.expr(g.value(len(table)), note, g.LT), g.block(g.call(SHORTCUT_NORMAL_PROC))))
+    branch = g.block(*branches)
+    script.table = [(pid, len(script.procs) if pid == PLANT_START else off) for pid, off in script.table]
+    script.procs += branch
+    return [f"  Plant start reads the shortcut note (varbuf {SHORTCUT_NOTE:#x}) first: {len(table)} chapter "
+            f"shortcut starts (procs {SHORTCUT_NORMAL_PROC + 1:#x}..), else the original (proc {SHORTCUT_NORMAL_PROC:#x})"]
+
+
 # ---------------------------------------------------------------- patching
 
 
@@ -917,6 +978,8 @@ def patch_stage(raw: bytes, stage: str, rows: list[dict],
             notes.append(f"  {name} -> flag {flag:#05x} at the start of proc {proc_id:#x} ({size} bytes)")
     if stage == "w25d":
         notes += gate_kl_scene(script)
+    if stage == "n_title":
+        notes += add_shortcut_starts(script)
     if stage == "w61a":
         notes += keep_blade_at_solidus(script, {r["flag"] for rows_ in load_rows().values() for r in rows_}
                                        | set((reward_flags or load_reward_flags()).values()))

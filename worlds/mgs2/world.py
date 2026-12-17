@@ -63,4 +63,5 @@ class MGS2World(World):
             "local_items": local_items,
             "remote_items": remote_items,
             "death_link": bool(self.options.death_link.value),
+            "chapter_shortcuts": bool(self.options.chapter_shortcuts.value),
         }

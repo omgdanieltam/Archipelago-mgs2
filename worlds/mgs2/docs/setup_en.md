@@ -24,10 +24,31 @@ You don't need Python or anything else: the MGS2 client, the patcher and the Arc
 4. Patch the game (next section). That also installs the Archipelago plugin.
 
 The plugin shows a small status line in the bottom-left corner of the game (versions, and
-whether the client is connected), and your item finds in the top-left. Each pickup shows
-the name of what it holds while the client is connected, and a short sound plays when you
-receive a progression or useful item from another player (settings in
-`plugins\MGS2Archipelago.ini`, under `[sound]`).
+whether the client is connected), and a feed in the top-left: your item finds and the items
+you receive, hints that involve you, goals, releases and collects, `!countdown` and messages
+from the server host. Each pickup shows the name of what it holds while the client is
+connected, and a short sound plays when you receive a progression or useful item from
+another player.
+
+Settings go in `plugins\MGS2Archipelago.ini` (create it if it isn't there; a missing setting
+keeps its default). `1` is on, `0` is off:
+
+```ini
+[feed]
+hints_for_you=1        ; hints for your items, in any world
+hints_in_your_world=1  ; hints for other players' items in your world
+goals=1                ; a player completed their goal
+release_collect=1      ; a player released or collected
+countdown=1            ; !countdown
+server=1               ; messages from the server host
+joins=0                ; players joining and leaving
+chat=0                 ; chat
+[sound]
+classes=useful         ; which received items play the sound: progression | useful | all
+```
+
+The client window always shows every message; these only choose what also appears in game.
+Restart the game after changing them.
 
 ## Patching the game (once)
 
@@ -75,6 +96,7 @@ game: "Metal Gear Solid 2: Sons of Liberty"
   progression_balancing: 50
   accessibility: full
   death_link: false   # true: when you die, everyone with Death Link dies, and the other way round
+  chapter_shortcuts: true   # experimental; false: no Plant shortcuts on the New Game story screen
 ```
 
 - **`death_link`**: `true` turns on Death Link. Your deaths (losing all HP, a fall, any game
@@ -82,6 +104,11 @@ game: "Metal Gear Solid 2: Sons of Liberty"
   waits until you're in control (not on the title screen, in a cutscene, on a codec call or in
   a menu), and one that arrives while you're already dead is ignored. See the
   [game info page](en_Metal_Gear_Solid_2_Sons_of_Liberty.md) for details.
+- **`chapter_shortcuts`** (on by default, **experimental**): once you've played a major Plant
+  story event (Stillman's bomb briefing, Fatman, the Harrier, Vamp) or reached Arsenal Gear, a
+  new Plant game can start there from the New Game story screen. It doesn't change the logic or
+  the item pool. See the [game info page](en_Metal_Gear_Solid_2_Sons_of_Liberty.md) for
+  details.
 - `progression_balancing` and `accessibility` are Archipelago's standard options; the defaults
   are fine.
 
@@ -109,8 +136,8 @@ Connecting and starting the game can happen in either order.
   each chapter in its own save. Each save only gets its own chapter's items, and the client gives
   them to whichever chapter you're playing.
 - **Pickups show what they hold.** Every item spot in the game is an Archipelago pickup. While
-  the client is connected, each one shows the name of your item it holds, or **ARCHIPELAGO
-  ITEM** for another player's.
+  the client is connected, each one shows the name of your item it holds, or **AP ITEM: <PLAYER>**
+  for another player's.
 - **AP ITEM (OFFLINE) means you're disconnected.** A pickup that spawned while the client wasn't
   connected (or wasn't running) says **AP ITEM (OFFLINE)**. The pickup isn't lost: it's sent as
   soon as you reconnect. Pickups keep the name they appeared with, so after connecting, go
@@ -126,6 +153,9 @@ Connecting and starting the game can happen in either order.
   existing room automatically gives you back every item that chapter has received, so you don't
   start from scratch. Spots you already collected don't appear again (except in the area the
   new game starts in), so only the ones you missed are left.
+- **Chapter shortcuts (experimental):** once you've played a major Plant story event, the New
+  Game story screen gets a **SHORTCUT** row that starts a new Plant game at that point (left /
+  right picks between unlocked ones). The client has to be connected. See the game info page.
 - **Supplies:** some items the game hands out itself (boss-fight supplies, enemy drops, the
   Arsenal returning your gear) aren't checks. The client says so when you pick one up.
 - **Goal:** finish both the Tanker and the Plant.

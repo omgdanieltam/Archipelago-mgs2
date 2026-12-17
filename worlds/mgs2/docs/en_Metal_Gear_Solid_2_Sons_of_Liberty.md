@@ -3,8 +3,8 @@
 ## Where is the options page?
 
 The [player options page for this game](../player-options) contains all the options you need to
-configure and export a config file. MGS2's only game option so far is **Death Link** (`death_link`,
-off by default).
+configure and export a config file. MGS2's game options are **Death Link** (`death_link`, off by
+default) and **Chapter Shortcuts** (`chapter_shortcuts`, on by default, **experimental**).
 
 ## What is Metal Gear Solid 2: Sons of Liberty?
 
@@ -151,6 +151,57 @@ it came from. If you're on the title screen, in a cutscene, on a codec call or i
 until you're back in control. Only one death waits at a time, and a death that arrives while you're
 already dead (dying or on the game over screen) is ignored, so you never come back to a chain of
 game overs.
+
+## What does the in-game feed show?
+
+The feed in the top-left corner shows:
+
+- the items you find and the items you receive;
+- hints that involve you: where your items are (in any world), and other players' items that
+  are in your world. Hints already found aren't shown, and asking the server to repeat your
+  hints doesn't show them twice;
+- players completing their goal (including "You completed your goal!"), releases and collects;
+- `!countdown`, and messages typed by the server host.
+
+Players joining and leaving, and chat, are off by default. Each of these can be turned on or
+off in the plugin's settings file (see the setup guide). The client window always shows
+everything.
+
+## How do chapter shortcuts work? (experimental)
+
+Chapter shortcuts are **experimental**: they've been played through, but expect rough edges. If
+one misbehaves, a normal new Plant game always works, and please report it with your client log
+and `plugins\MGS2Archipelago.log`.
+
+With `chapter_shortcuts: true` (the default), the Plant has five shortcuts:
+
+| Shortcut | Starts | Unlocks with |
+|---|---|---|
+| Shell 1: Bomb Defusal | after Stillman's briefing | any of Stillman's gifts (Coolant, Sensor A, card) |
+| Shell 1: Core | after the Ninja, at the Strut E heliport | the Phone or B.D.U. given after Fatman |
+| Shell 2: Start | after the Harrier | the Harrier's reward |
+| Shell 2: Emma Escort | right after Vamp | Vamp's reward |
+| Arsenal Gear | at the Arsenal | a save of this seed reaching the Arsenal |
+
+Each unlocks once you've actually played that event (skipping past it with a sequence break
+unlocks nothing), and stays unlocked for the seed. It's kept on the Archipelago server, so it
+works on any computer. The client says "Chapter shortcut unlocked: ..." when one unlocks.
+
+On the New Game story screen, a third row, **SHORTCUT**, appears under Tanker and Plant once
+something is unlocked. With more than one unlocked, press left / right on it to pick one, then
+confirm and choose the difficulty (Normal) as usual. The scene of that moment plays and you
+continue from there as a new Plant game. It's meant for going back to spots you missed without
+replaying the whole Plant.
+
+- The client has to be running and connected to the seed: shortcuts are never offered for
+  another seed, or offline.
+- Your items are given back as with any new game, and spots you've already checked stay
+  collected. Other pickups (ammo, rations, claymores) are all back, as on a fresh start.
+- Arsenal Gear starts with your gear taken, as in the story; it's all given back (with any
+  items received meanwhile) when the game returns it.
+- Only the Plant has shortcuts.
+- Seeds in progress unlock the points whose boss or story rewards you've already checked as
+  soon as you connect; Arsenal Gear unlocks once a save gets there.
 
 ## Known limitations
 

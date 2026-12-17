@@ -5,3 +5,4 @@ description: MGS2 Tanker + Plant
   progression_balancing: 50
   accessibility: full
   death_link: false   # true: when you die, everyone with Death Link dies, and the other way round
+  chapter_shortcuts: true   # experimental; false: no Plant shortcuts on the New Game story screen

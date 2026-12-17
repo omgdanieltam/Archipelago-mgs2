@@ -155,12 +155,13 @@ def file_only(msg: str) -> None:
 from NetUtils import ClientStatus, NetworkItem  # noqa: E402
 
 if PACKAGED:
-    from . import ap_patch, mgs2mem, plugin_link  # noqa: E402
+    from . import ap_patch, mgs2mem, plugin_link, shortcuts  # noqa: E402
     from ..Config import Config as _config  # noqa: E402
 else:
     import ap_patch  # noqa: E402
     import mgs2mem  # noqa: E402
     import plugin_link  # noqa: E402
+    import shortcuts  # noqa: E402
 
     def _load_world_config():
         """worlds/mgs2/Config/Config.py, loaded by path: importing worlds.mgs2 as a script would
@@ -1002,6 +1003,7 @@ class MGS2Context(CommonContext):
         self.plugin_names: dict[int, str] | None = None  # last pickup-name table sent to the plugin
         self.plugin_checked: list[tuple[int, int]] | None = None   # last checked-spot list sent
         self.feed_items_seen: int | None = None         # items_received already shown (None: next packet is the baseline)
+        self.feed_hints_seen: set[tuple[int, int, int]] = set()   # (receiver, finder, location) shown this connection
         self.last_item_sound = 0.0
         self.fingerprint = 0
         self.save_problem = 0                   # plugin_link.OTHER_SEED_SAVE / VANILLA_SAVE for the loaded save, else 0
@@ -1016,6 +1018,19 @@ class MGS2Context(CommonContext):
         self.spoiler_logged_for: str | None = None   # seed the spoiler was written for (once per session)
         self.spoiler_pending = False
         self.warned: set[str] = set()
+        # Chapter shortcuts (shortcuts.py): table from shortcuts.json, unlocks in data storage.
+        try:
+            self.shortcut_table = shortcuts.parse(read_resource("shortcuts.json"))
+        except (OSError, ValueError, KeyError) as e:
+            logger.warning(f"Chapter shortcuts unavailable: shortcuts.json couldn't be read ({e}).")
+            self.shortcut_table = []
+        self.shortcuts_on = False               # this seed has them (slot_data chapter_shortcuts)
+        self.shortcut_key: str | None = None    # data storage key for this slot
+        self.shortcut_mask = 0                  # unlocked bits, as far as we know
+        self.shortcut_published: tuple[int, int] | None = None   # (mask, fingerprint) last written to the link
+        self.snapshot_written: tuple[int, int] | None = None     # (fingerprint, bit) in the link's snapshot block
+        self.shortcut_checks_seen = 0           # len(checked_locations) at the last event-check look
+        self.script_crcs: dict[str, int] = {}   # cutscene stage -> its original script CRC
 
     # Local grants (CLIENT_DESIGN.md, step 5): own items are given at pickup, even offline,
     # and the server's copy is skipped when this save already got it.
@@ -1117,11 +1132,132 @@ class MGS2Context(CommonContext):
     def on_print_json(self, args: dict):
         super().on_print_json(args)
         try:
-            line = self.found_message(args)
+            lines = self.feed_lines(args)
         except Exception:   # never let an overlay message break the client
-            line = None
-        if line:
+            lines = []
+        for line in lines:
             self.plugin_link.push_message(line)
+
+    # Server messages in the feed (planning/FEATURE_IDEAS.md #8). The client window shows
+    # every message as before; the plugin's [feed] switches (plugin_link.FEED_*) decide what
+    # also goes to the feed. Left out entirely: Tutorial, CommandResult, AdminCommandResult,
+    # TagsChanged, ItemCheat (the "Received" line covers cheats), and items between other
+    # players.
+    CHAT_WIDTH = 80          # characters per feed line for chat
+    CHAT_LINES = 3           # then "..."
+
+    def feed_lines(self, args: dict) -> list[str]:
+        kind = args.get("type")
+        if kind == "ItemSend":
+            line = self.found_message(args)
+            return [line] if line else []
+        if self.slot is None:
+            return []
+        groups = self.plugin_link.feed_groups()
+        c = plugin_link.colour
+        if kind == "Hint":
+            return self.hint_lines(args, groups)
+        if kind in ("Goal", "Release", "Collect"):
+            if not groups & (plugin_link.FEED_GOALS if kind == "Goal" else plugin_link.FEED_RELEASE_COLLECT):
+                return []
+            slot = args.get("slot")
+            if slot is None or args.get("team", self.team) != self.team:
+                return []
+            you = slot == self.slot
+            who = c("me") + "You" if you else self._player_text(slot)
+            if kind == "Goal":
+                text = " completed your goal!" if you else " completed their goal"
+            elif kind == "Release":
+                text = " released your remaining items" if you else " released their remaining items"
+            else:
+                text = " collected your remaining items" if you else " collected their remaining items"
+            return [who + c("text") + text]
+        if kind == "Countdown":
+            if not groups & plugin_link.FEED_COUNTDOWN:
+                return []
+            count = args.get("countdown")
+            text = self.plain_text(args)
+            if text.startswith("Starting countdown"):
+                return [c("text") + "Countdown: " + c("location") + f"{count}s"]
+            return [c("location") + ("GO!" if count == 0 else str(count))]
+        if kind == "ServerChat":
+            if not groups & plugin_link.FEED_SERVER:
+                return []
+            return self.wrapped(c("player") + "Server" + c("text") + ": ", str(args.get("message", "")))
+        if kind in ("Join", "Part"):
+            if not groups & plugin_link.FEED_JOINS:
+                return []
+            slot = args.get("slot")
+            if slot is None or slot == self.slot or args.get("team", self.team) != self.team:
+                return []
+            if kind == "Join" and set(args.get("tags") or ()) & {"Tracker", "TextOnly", "HintGame"}:
+                return []
+            return [self._player_text(slot) + c("text") + (" joined" if kind == "Join" else " left")]
+        if kind == "Chat":
+            if not groups & plugin_link.FEED_CHAT:
+                return []
+            slot = args.get("slot")
+            if slot is None or args.get("team", self.team) != self.team:
+                return []
+            return self.wrapped(self._player_text(slot) + c("text") + ": ", str(args.get("message", "")))
+        return []
+
+    def hint_lines(self, args: dict, groups: int) -> list[str]:
+        """A hint that involves this slot, not found yet, shown once per connection (a bare
+        !hint makes the server send every hint again)."""
+        if args.get("found"):
+            return []
+        item = args.get("item")
+        receiver = args.get("receiving")
+        if item is None or receiver is None:
+            return []
+        if isinstance(item, dict):
+            item = NetworkItem(item["item"], item["location"], item["player"], item.get("flags", 0))
+        finder = item.player
+        for_you, in_your_world = receiver == self.slot, finder == self.slot
+        if not (for_you and groups & plugin_link.FEED_HINTS_FOR_YOU
+                or in_your_world and groups & plugin_link.FEED_HINTS_IN_YOUR_WORLD):
+            return []
+        key = (receiver, finder, item.location)
+        if key in self.feed_hints_seen:
+            return []
+        self.feed_hints_seen.add(key)
+        c = plugin_link.colour
+        owner = c("me") + "your " if for_you else self._player_text(receiver) + c("text") + "'s "
+        place = (c("me") + "your " if in_your_world else self._player_text(finder) + c("text") + "'s ")
+        location = self.location_names.lookup_in_slot(item.location, finder)
+        return [c("text") + "Hint: " + owner + self._item_text(item, receiver) + c("text") + " is at "
+                + place + c("location") + location]
+
+    @staticmethod
+    def plain_text(args: dict) -> str:
+        """A PrintJSON's text without the server's "[Server]: " prefix."""
+        text = "".join(str(part.get("text", "")) for part in args.get("data") or () if isinstance(part, dict))
+        return text.removeprefix("[Server]: ")
+
+    def wrapped(self, prefix: str, message: str) -> list[str]:
+        """prefix + message over feed lines of about CHAT_WIDTH characters, split at spaces,
+        at most CHAT_LINES (the last ends in "..." when cut)."""
+        c = plugin_link.colour
+        words, lines, current = message.split(), [], ""
+        for word in words:
+            while len(word) > self.CHAT_WIDTH:            # one very long word: hard split
+                if current:
+                    lines.append(current)
+                current = ""
+                lines.append(word[:self.CHAT_WIDTH])
+                word = word[self.CHAT_WIDTH:]
+            if current and len(current) + 1 + len(word) > self.CHAT_WIDTH:
+                lines.append(current)
+                current = word
+            else:
+                current = f"{current} {word}" if current else word
+        if current or not lines:
+            lines.append(current)
+        if len(lines) > self.CHAT_LINES:
+            lines = lines[:self.CHAT_LINES]
+            lines[-1] = lines[-1][:self.CHAT_WIDTH - 3].rstrip() + "..."
+        return [prefix + c("text") + lines[0]] + ["  " + c("text") + line for line in lines[1:]]
 
     # On-screen item feed (plugin_link). Found/sent lines come from the server's ItemSend
     # messages; received lines come from ReceivedItems, which every item arrives through
@@ -1217,6 +1353,14 @@ class MGS2Context(CommonContext):
             except Exception:   # never let an overlay message break the client
                 pass
             return
+        if cmd == "Retrieved" and self.shortcut_key:
+            value = (args.get("keys") or {}).get(self.shortcut_key)
+            if value is not None:
+                self.shortcut_mask |= int(value)
+            return
+        if cmd == "SetReply" and self.shortcut_key and args.get("key") == self.shortcut_key:
+            self.shortcut_mask |= int(args.get("value") or 0)
+            return
         if cmd != "Connected":
             return
         if self.plugin_link.plugin_mode() == plugin_link.MODE_VANILLA:
@@ -1225,6 +1369,7 @@ class MGS2Context(CommonContext):
         self.ready = False
         self.seed_version_blocked = None
         self.feed_items_seen = None   # the next ReceivedItems is the full list: baseline only
+        self.feed_hints_seen = set()
         slot_data = args.get("slot_data") or {}
         version = slot_data.get("apworld_version")
         if not same_minor_version(version, APWORLD_VERSION):
@@ -1279,6 +1424,7 @@ class MGS2Context(CommonContext):
         detail(f"  seed fingerprint {self.fingerprint:#010x}")
         self.warned.clear()
         self.ready = True
+        self.connect_shortcuts(slot_data)
 
         # Seed info and spoiler, to the log file only (kept for the beta: helps with bug reports).
         file_only(f"Seed info: seed {self.room_seed_name}, slot {self.username!r} (#{self.slot}), "
@@ -1289,6 +1435,95 @@ class MGS2Context(CommonContext):
             self.spoiler_pending = True
             asyncio.create_task(self.send_msgs([{"cmd": "LocationScouts", "create_as_hint": 0,
                                                  "locations": sorted(self.server_locations)}]))
+
+    # Chapter shortcuts (planning/FEATURE_IDEAS.md #7).
+
+    def connect_shortcuts(self, slot_data: dict) -> None:
+        """On Connected: read and follow this slot's unlocks, and set the ones whose event
+        checks are already done (seeds in progress before the client tracked them)."""
+        self.shortcut_mask = 0
+        self.snapshot_written = None
+        self.shortcuts_on = bool(slot_data.get("chapter_shortcuts")) and bool(self.shortcut_table)
+        if not self.shortcuts_on:
+            self.shortcut_key = None
+            return
+        self.shortcut_key = shortcuts.storage_key(self.team, self.slot)
+        self.shortcut_checks_seen = len(self.checked_locations)
+        done = shortcuts.from_checks(self.checked_names())
+        msgs = [{"cmd": "Get", "keys": [self.shortcut_key]},
+                {"cmd": "SetNotify", "keys": [self.shortcut_key]}]
+        if done:
+            msgs.append(self._shortcut_set(done))
+            self.shortcut_mask |= done
+        asyncio.create_task(self.send_msgs(msgs))
+
+    def checked_names(self) -> set[str]:
+        names = self.location_names[GAME]
+        return {names[code] for code in self.checked_locations if code in names}
+
+    def check_shortcuts(self) -> None:
+        """Every tick: an event check done since the last look (ours, or sent from the server)
+        unlocks its shortcut."""
+        if not self.shortcuts_on or len(self.checked_locations) == self.shortcut_checks_seen:
+            return
+        self.shortcut_checks_seen = len(self.checked_locations)
+        self.unlock_shortcuts(shortcuts.from_checks(self.checked_names()))
+
+    def _shortcut_set(self, bits: int) -> dict:
+        return {"cmd": "Set", "key": self.shortcut_key, "default": 0, "want_reply": True,
+                "operations": [{"operation": "or", "value": bits}]}
+
+    def unlock_shortcuts(self, bits: int) -> None:
+        """These shortcuts' points were passed (event checks, or a save's story value for
+        Arsenal Gear): OR them into data storage."""
+        new = bits & ~self.shortcut_mask
+        if not new or not self.shortcuts_on or not self.server_live():
+            return
+        self.shortcut_mask |= new
+        asyncio.create_task(self.send_msgs([self._shortcut_set(new)]))
+        for s in self.shortcut_table:
+            if new >> s.bit & 1:
+                logger.info(f"Chapter shortcut unlocked: {s.name}. Pick it on the New Game story screen "
+                            f"(the SHORTCUT row) to start a Plant game there.")
+                c = plugin_link.colour
+                self.plugin_link.push_message(c("text") + "Shortcut unlocked: " + c("progression") + s.name)
+
+    def script_crc(self, stage: str) -> int | None:
+        """The original script CRC of a cutscene stage (the plugin matches the load on it)."""
+        if stage not in self.script_crcs:
+            install = ap_patch.find_install()
+            if not install:
+                return None
+            with open(ap_patch.stage_path(install, stage), "rb") as f:
+                self.script_crcs[stage] = ap_patch.g.script_crc(f.read())
+        return self.script_crcs[stage]
+
+    def sync_shortcuts(self) -> None:
+        """Every tick: publish the unlocked mask for the connected seed, and keep the
+        snapshot block on the shortcut the plugin's menu row shows."""
+        live = self.ready and self.shortcuts_on and self.server_live()
+        if live:
+            self.check_shortcuts()
+        mask = self.shortcut_mask if live else 0
+        fingerprint = self.fingerprint if mask else 0
+        if (mask, fingerprint) != self.shortcut_published:
+            self.plugin_link.write_shortcuts(mask, fingerprint)
+            self.shortcut_published = (mask, fingerprint)
+            if mask:
+                detail(f"Shortcuts for the plugin: {mask:#x}.")
+        selected = self.plugin_link.shortcut_selected() if mask else None
+        if selected is None or not mask >> selected & 1 or selected >= len(self.shortcut_table):
+            return
+        if self.snapshot_written == (fingerprint, selected):
+            return
+        s = self.shortcut_table[selected]
+        crc = self.script_crc(s.stage)
+        if crc is None:
+            self.warn_once("shortcut-crc", "Couldn't find MGS2's game files, so chapter shortcuts can't start.")
+            return
+        self.plugin_link.write_snapshot(fingerprint, s.bit, crc, s.image, s.mask)
+        self.snapshot_written = (fingerprint, selected)
+        detail(f"Shortcut snapshot for the plugin: {s.name} ({s.stage}, script {crc:08X}).")
 
     def warn_once(self, key: str, msg: str, red: bool = False) -> None:
         if key not in self.warned:
@@ -1482,6 +1717,10 @@ async def game_loop(ctx: MGS2Context) -> None:
                 ctx.plugin_checked = checked
         except Exception as e:
             ctx.warn_once(f"plugin-names-{type(e).__name__}", f"pickup names for the plugin failed ({e})")
+        try:
+            ctx.sync_shortcuts()
+        except Exception as e:
+            ctx.warn_once(f"shortcuts-{type(e).__name__}", f"chapter shortcuts for the plugin failed ({e})")
 
         # Unpatched game (the plugin says normal MGS2, or isn't running): change nothing in
         # it. Otherwise a normal playthrough would get this seed's fingerprint and its items.
@@ -1574,6 +1813,10 @@ async def game_loop(ctx: MGS2Context) -> None:
                             f"Save after entering another area to keep it.")
                 detail(f"  fingerprint written, N = {frame.n}.")
                 continue                                    # re-read next tick
+
+            # --- chapter shortcuts without an event check (Arsenal): this seed's save reached the point
+            if stable and frame.chapter == PLANT and ctx.shortcuts_on:
+                ctx.unlock_shortcuts(shortcuts.reached(ctx.shortcut_table, frame.plant_story))
 
             # --- chapter switch: Tanker -> Plant in one save (or a save from before chapters existed)
             if stable and frame.save_chapter != frame.chapter:

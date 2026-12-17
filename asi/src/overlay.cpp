@@ -9,8 +9,11 @@
 // through DXGI factories: MGSHDFix watches them).
 //
 // Text uses stb_easy_font (public domain), a small vector font made of quads, drawn as
-// coloured triangles with a drop shadow. The game's D3D11 state is saved and restored
-// around our draw.
+// coloured triangles with a drop shadow. The New Game menu's shortcut label uses Michroma
+// Regular instead (SIL OFL 1.1, asi/fonts/, built into the plugin as a resource),
+// baked once by stb_truetype (public domain) into an alpha texture; both go through the
+// same draw (a vertex with u < 0 is untextured). The game's D3D11 state is saved and
+// restored around our draw.
 
 #include "overlay.hpp"
 
@@ -21,6 +24,7 @@
 #include <dxgi.h>
 
 #include <atomic>
+#include <mutex>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -36,6 +40,15 @@
 #include <stb_easy_font.h>
 #pragma warning(pop)
 
+#define STB_TRUETYPE_IMPLEMENTATION
+#define STBTT_STATIC
+#pragma warning(push)
+#pragma warning(disable : 4244 4245 4267 4456 4457 4701 4100 4189 4706 4127)
+#include <stb_truetype.h>
+#pragma warning(pop)
+
+#include "resource.h"
+
 #include "game.hpp"
 #include "grants.hpp"
 #include "sound.hpp"
@@ -50,6 +63,16 @@ std::atomic<bool> g_feed_enabled = false;    // top-left item messages
 // Vanilla mode: the game isn't patched for Archipelago (no patched scripts). Only a
 // startup notice (fades) and, while the client runs, a warning line are drawn.
 std::atomic<bool> g_vanilla = false;
+
+// New Game menu row label (menu.cpp). Game thread writes, render thread reads.
+struct MenuLabel {
+    std::mutex mutex;
+    std::string text;
+    float x = 0.0f, y = 0.0f;
+    bool highlighted = false;
+    ULONGLONG at = 0;
+} g_menu_label;
+constexpr ULONGLONG kMenuLabelMs = 150;  // gone this long after the menu stops setting it
 ULONGLONG g_notice_start = 0;                // first vanilla frame (render thread)
 constexpr ULONGLONG kNoticeDelayMs = 1000;
 constexpr ULONGLONG kNoticeShowMs = 8000;
@@ -61,21 +84,69 @@ SafetyHookInline g_present_hook;
 
 const char kShader[] = R"(
 cbuffer CB : register(b0) { float2 screen; float2 pad; };
-struct VSIn  { float3 pos : POSITION; float4 col : COLOR; };
-struct PSIn  { float4 pos : SV_Position; float4 col : COLOR; };
+Texture2D font_tex : register(t0);
+SamplerState font_smp : register(s0);
+struct VSIn  { float3 pos : POSITION; float4 col : COLOR; float2 uv : TEXCOORD; };
+struct PSIn  { float4 pos : SV_Position; float4 col : COLOR; float2 uv : TEXCOORD; };
 PSIn VS(VSIn i) {
     PSIn o;
     o.pos = float4(i.pos.x / screen.x * 2.0 - 1.0, 1.0 - i.pos.y / screen.y * 2.0, 0.0, 1.0);
     o.col = i.col;
+    o.uv = i.uv;
     return o;
 }
-float4 PS(PSIn i) : SV_Target { return i.col; }
+float4 PS(PSIn i) : SV_Target {
+    if (i.uv.x < 0.0) return i.col;
+    return float4(i.col.rgb, i.col.a * font_tex.Sample(font_smp, i.uv).r);
+}
 )";
 
-struct Vertex {  // same layout as stb_easy_font's output
+struct Vertex {
+    float x, y, z;
+    std::uint8_t rgba[4];
+    float u = -1.0f, v = 0.0f;  // texture coordinates in the font atlas; u < 0: untextured
+};
+struct EasyVertex {  // stb_easy_font's output
     float x, y, z;
     std::uint8_t rgba[4];
 };
+
+// The menu label's font, baked once (render thread) from the plugin's resource.
+constexpr int kAtlasW = 1024, kAtlasH = 512;
+constexpr float kBakePx = 72.0f;  // pixel height the glyphs are baked at
+constexpr int kFirstChar = 32, kCharCount = 95;
+struct Font {
+    bool tried = false, ok = false;
+    stbtt_bakedchar chars[kCharCount] = {};
+    float cap = 0.0f;  // a capital's height at kBakePx
+    std::vector<unsigned char> atlas;
+
+    void load() {
+        if (tried) return;
+        tried = true;
+        HMODULE self = nullptr;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           reinterpret_cast<LPCWSTR>(&kAtlasW), &self);
+        HRSRC info = self ? FindResourceW(self, MAKEINTRESOURCEW(IDR_LABEL_FONT), RT_RCDATA) : nullptr;
+        HGLOBAL handle = info ? LoadResource(self, info) : nullptr;
+        const auto* data = handle ? static_cast<const unsigned char*>(LockResource(handle)) : nullptr;
+        if (!data) { LOG("overlay: label font resource missing; the label uses the debug font"); return; }
+        atlas.assign(static_cast<std::size_t>(kAtlasW) * kAtlasH, 0);
+        const int rows = stbtt_BakeFontBitmap(data, 0, kBakePx, atlas.data(), kAtlasW, kAtlasH, kFirstChar,
+                                              kCharCount, chars);
+        if (rows <= 0) { LOG("overlay: label font didn't fit the atlas (%d); debug font instead", rows); return; }
+        stbtt_fontinfo info_font{};
+        int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        if (!stbtt_InitFont(&info_font, data, 0) || !stbtt_GetCodepointBox(&info_font, 'H', &x0, &y0, &x1, &y1)) {
+            LOG("overlay: label font unreadable; debug font instead");
+            return;
+        }
+        cap = static_cast<float>(y1) * stbtt_ScaleForPixelHeight(&info_font, kBakePx);
+        ok = cap > 0.0f;
+        LOG("overlay: label font baked (%d atlas rows, cap %.1f px at %.0f px)", rows, cap, kBakePx);
+    }
+};
+Font g_font;
 constexpr UINT kMaxVertices = 6 * 4096;
 
 struct Resources {
@@ -88,6 +159,8 @@ struct Resources {
     ID3D11BlendState* blend = nullptr;
     ID3D11RasterizerState* raster = nullptr;
     ID3D11DepthStencilState* depth = nullptr;
+    ID3D11ShaderResourceView* font = nullptr;  // null without the label font
+    ID3D11SamplerState* sampler = nullptr;
     bool failed = false;  // don't retry every frame after a failure
 
     template <typename T>
@@ -95,7 +168,7 @@ struct Resources {
 
     void reset() {
         release(vs); release(ps); release(layout); release(vb); release(cb);
-        release(blend); release(raster); release(depth);
+        release(blend); release(raster); release(depth); release(font); release(sampler);
         device = nullptr;
         failed = false;
     }
@@ -130,8 +203,9 @@ struct Resources {
             const D3D11_INPUT_ELEMENT_DESC elements[] = {
                 {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
                 {"COLOR", 0, DXGI_FORMAT_R8G8B8A8_UNORM, 0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0},
+                {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 16, D3D11_INPUT_PER_VERTEX_DATA, 0},
             };
-            good = ok(dev->CreateInputLayout(elements, 2, vs_blob->GetBufferPointer(), vs_blob->GetBufferSize(), &layout),
+            good = ok(dev->CreateInputLayout(elements, 3, vs_blob->GetBufferPointer(), vs_blob->GetBufferSize(), &layout),
                       "CreateInputLayout");
         }
         release(vs_blob); release(ps_blob); release(errors);
@@ -159,6 +233,36 @@ struct Resources {
             !ok(dev->CreateRasterizerState(&rd, &raster), "CreateRasterizerState") ||
             !ok(dev->CreateDepthStencilState(&dd, &depth), "CreateDepthStencilState"))
             return false;
+
+        D3D11_SAMPLER_DESC sd{};
+        sd.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+        sd.AddressU = sd.AddressV = sd.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+        sd.MaxLOD = D3D11_FLOAT32_MAX;
+        if (!ok(dev->CreateSamplerState(&sd, &sampler), "CreateSamplerState")) return false;
+        g_font.load();
+        if (g_font.ok) {
+            // Mipmapped, so the label stays smooth when drawn smaller than it was baked.
+            D3D11_TEXTURE2D_DESC td{};
+            td.Width = kAtlasW;
+            td.Height = kAtlasH;
+            td.MipLevels = 0;
+            td.ArraySize = 1;
+            td.Format = DXGI_FORMAT_R8_UNORM;
+            td.SampleDesc.Count = 1;
+            td.Usage = D3D11_USAGE_DEFAULT;
+            td.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
+            td.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
+            ID3D11Texture2D* tex = nullptr;
+            if (ok(dev->CreateTexture2D(&td, nullptr, &tex), "CreateTexture2D (label font)")) {
+                ID3D11DeviceContext* ctx = nullptr;
+                dev->GetImmediateContext(&ctx);
+                ctx->UpdateSubresource(tex, 0, nullptr, g_font.atlas.data(), kAtlasW, 0);
+                if (ok(dev->CreateShaderResourceView(tex, nullptr, &font), "CreateShaderResourceView (label font)"))
+                    ctx->GenerateMips(font);
+                ctx->Release();
+                release(tex);
+            }
+        }
 
         failed = false;
         LOG("overlay: D3D11 resources ready");
@@ -190,6 +294,8 @@ struct SavedState {
     ID3D11HullShader* hs = nullptr;
     ID3D11DomainShader* ds = nullptr;
     ID3D11Buffer* vs_cb = nullptr;
+    ID3D11ShaderResourceView* ps_srv = nullptr;
+    ID3D11SamplerState* ps_sampler = nullptr;
 
     void save(ID3D11DeviceContext* ctx) {
         ctx->OMGetRenderTargets(D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT, rtvs, &dsv);
@@ -206,6 +312,8 @@ struct SavedState {
         ctx->HSGetShader(&hs, nullptr, nullptr);
         ctx->DSGetShader(&ds, nullptr, nullptr);
         ctx->VSGetConstantBuffers(0, 1, &vs_cb);
+        ctx->PSGetShaderResources(0, 1, &ps_srv);
+        ctx->PSGetSamplers(0, 1, &ps_sampler);
     }
 
     void restore(ID3D11DeviceContext* ctx) {
@@ -223,12 +331,15 @@ struct SavedState {
         ctx->HSSetShader(hs, nullptr, 0);
         ctx->DSSetShader(ds, nullptr, 0);
         ctx->VSSetConstantBuffers(0, 1, &vs_cb);
+        ctx->PSSetShaderResources(0, 1, &ps_srv);
+        ctx->PSSetSamplers(0, 1, &ps_sampler);
 
         for (auto*& rtv : rtvs) Resources::release(rtv);
         Resources::release(dsv); Resources::release(blend); Resources::release(depth);
         Resources::release(raster); Resources::release(layout); Resources::release(vb);
         Resources::release(vs); Resources::release(ps); Resources::release(gs);
         Resources::release(hs); Resources::release(ds); Resources::release(vs_cb);
+        Resources::release(ps_srv); Resources::release(ps_sampler);
     }
 };
 
@@ -241,18 +352,41 @@ void add_text(std::vector<Vertex>& out, const char* text, float x, float y, floa
     static char quads[64 * 1024];
     unsigned char colour[4] = {r, g, b, a};
     const int count = stb_easy_font_print(0, 0, const_cast<char*>(text), colour, quads, sizeof(quads));
-    const auto* v = reinterpret_cast<const Vertex*>(quads);
+    const auto* v = reinterpret_cast<const EasyVertex*>(quads);
     for (int q = 0; q < count; ++q, v += 4) {
         static constexpr int kOrder[6] = {0, 1, 2, 0, 2, 3};
         for (const int k : kOrder) {
             if (out.size() >= kMaxVertices) return;
-            Vertex vertex = v[k];
-            vertex.x = x + vertex.x * scale;
-            vertex.y = y + vertex.y * scale;
-            vertex.z = 0.0f;
+            Vertex vertex{x + v[k].x * scale, y + v[k].y * scale, 0.0f, {}};
+            std::memcpy(vertex.rgba, v[k].rgba, sizeof(vertex.rgba));
             out.push_back(vertex);
         }
     }
+}
+
+// Appends `text` in the label font: capitals `cap_px` tall with their tops at y, starting
+// at x. Returns false (and adds nothing) without the font.
+bool add_font_text(std::vector<Vertex>& out, const char* text, float x, float y, float cap_px,
+                   std::uint8_t r, std::uint8_t g, std::uint8_t b, std::uint8_t a) {
+    if (!g_font.ok || !g_res.font) return false;
+    const float k = cap_px / g_font.cap;  // screen pixels per baked pixel
+    float pen_x = 0.0f, pen_y = 0.0f;     // baked pixels, baseline at 0
+    for (const char* c = text; *c; ++c) {
+        const int code = static_cast<unsigned char>(*c);
+        if (code < kFirstChar || code >= kFirstChar + kCharCount) continue;
+        stbtt_aligned_quad q{};
+        stbtt_GetBakedQuad(g_font.chars, kAtlasW, kAtlasH, code - kFirstChar, &pen_x, &pen_y, &q, 1);
+        const float x0 = x + q.x0 * k, x1 = x + q.x1 * k;
+        const float y0 = y + cap_px + q.y0 * k, y1 = y + cap_px + q.y1 * k;
+        const Vertex corners[4] = {{x0, y0, 0.0f, {r, g, b, a}, q.s0, q.t0}, {x1, y0, 0.0f, {r, g, b, a}, q.s1, q.t0},
+                                   {x1, y1, 0.0f, {r, g, b, a}, q.s1, q.t1}, {x0, y1, 0.0f, {r, g, b, a}, q.s0, q.t1}};
+        static constexpr int kOrder[6] = {0, 1, 2, 0, 2, 3};
+        for (const int i : kOrder) {
+            if (out.size() >= kMaxVertices) return true;
+            out.push_back(corners[i]);
+        }
+    }
+    return true;
 }
 
 // stb_easy_font only has printable ASCII (it reads past its table otherwise).
@@ -418,7 +552,19 @@ void draw(IDXGISwapChain* swap) {
         shown = want ? (shown + step > 1.0f ? 1.0f : shown + step) : (shown - step < 0.0f ? 0.0f : shown - step);
         notice_fade = shown;
     }
-    if (!status && !(feed && !g_feed.empty()) && notice_fade <= 0.0f && !client_warning) return;
+    std::string label_text;
+    float label_x = 0.0f, label_y = 0.0f;
+    bool label_hot = false;
+    {
+        std::lock_guard lock(g_menu_label.mutex);
+        if (!vanilla && now - g_menu_label.at < kMenuLabelMs) {
+            label_text = g_menu_label.text;
+            label_x = g_menu_label.x;
+            label_y = g_menu_label.y;
+            label_hot = g_menu_label.highlighted;
+        }
+    }
+    if (!status && !(feed && !g_feed.empty()) && notice_fade <= 0.0f && !client_warning && label_text.empty()) return;
 
     ID3D11Device* device = nullptr;
     if (FAILED(swap->GetDevice(__uuidof(ID3D11Device), reinterpret_cast<void**>(&device))) || !device) return;
@@ -480,6 +626,38 @@ void draw(IDXGISwapChain* swap) {
             add_text(vertices, warning, margin + shadow, y + shadow, scale, 0, 0, 0, 180);
             add_text(vertices, warning, margin, y, scale, 245, 225, 80, 220);
         }
+        if (!label_text.empty()) {
+            // Menu coordinates -> pixels: the New Game menu is a 640 x 360 space stretched over
+            // the whole output; a row's y is its text's middle. Calibrated from a 2000 x 1071
+            // screenshot (2026-12-14): TANKER y 69.7 / PLANT 101.9 at 207 / 303 px, capitals
+            // ~30 px tall, pale green (bright on the selected row, dim on the others).
+            // That screenshot's pixels counted the window's title bar, so the mapping is off at
+            // row 3 (y 134.1). Measured in the client area of an 1887 x 1046 window (2026-12-15):
+            // the game's cursor square for row 3 is centred at 363.5 px, the label at 390 (26.5
+            // px low), and the label starts 4 px left of the rows' text (206). The nudges
+            // below, as fractions of the output, close both; row 3's y never changes, so one
+            // correction there is enough.
+            constexpr float kMenuW = 640.0f, kMenuH = 360.0f;
+            constexpr float kNudgeX = 4.0f / 1887.0f, kNudgeY = -26.5f / 1046.0f;
+            const float label_scale = height / 1071.0f * 30.0f / 7.0f;   // stb capitals are 7 units
+            const float px = label_x / kMenuW * width + kNudgeX * width;
+            const float py = label_y / kMenuH * height - 3.5f * label_scale + kNudgeY * height;
+            const auto s = printable(label_text);
+            const std::uint8_t r = label_hot ? 120 : 74, gr = label_hot ? 155 : 89, b = label_hot ? 133 : 77;
+            // Michroma (open font close to the game's menu lettering, owner's pick
+            // 2026-12-17; wide: the longest label is ~1,140 px at 1080p), same capital
+            // height; the debug font if it couldn't load. Michroma has no bold, so it's
+            // drawn kBoldSteps + 1 times, shifted right up to kBoldPx (at 1080p, scaled with
+            // the output) for a faux bold (owner, 2026-12-17).
+            constexpr float kBoldPx = 1.5f;
+            constexpr int kBoldSteps = 3;
+            const float bold = kBoldPx * height / 1080.0f;
+            bool drawn = false;
+            for (int i = 0; i <= kBoldSteps; ++i)
+                drawn = add_font_text(vertices, s.c_str(), px + bold * static_cast<float>(i) / kBoldSteps, py,
+                                      7.0f * label_scale, r, gr, b, 255);
+            if (!drawn) add_text(vertices, s.c_str(), px, py, label_scale, r, gr, b, 255);
+        }
         if (feed) {
             // A bit larger than the status label (0.7.0 test: "slightly bigger"; 2.25 in
             // 0.7.1 was too big).
@@ -525,6 +703,8 @@ void draw(IDXGISwapChain* swap) {
         ctx->VSSetShader(g_res.vs, nullptr, 0);
         ctx->VSSetConstantBuffers(0, 1, &g_res.cb);
         ctx->PSSetShader(g_res.ps, nullptr, 0);
+        ctx->PSSetShaderResources(0, 1, &g_res.font);
+        ctx->PSSetSamplers(0, 1, &g_res.sampler);
         ctx->GSSetShader(nullptr, nullptr, 0);
         ctx->HSSetShader(nullptr, nullptr, 0);
         ctx->DSSetShader(nullptr, nullptr, 0);
@@ -604,6 +784,15 @@ void tick() {
 }
 
 void set_vanilla(bool vanilla) { g_vanilla.store(vanilla, std::memory_order_relaxed); }
+
+void set_menu_label(const char* text, float menu_x, float menu_y, bool highlighted) {
+    std::lock_guard lock(g_menu_label.mutex);
+    g_menu_label.text = text;
+    g_menu_label.x = menu_x;
+    g_menu_label.y = menu_y;
+    g_menu_label.highlighted = highlighted;
+    g_menu_label.at = GetTickCount64();
+}
 
 void set_enabled(bool status_label, bool item_feed) {
     g_status_enabled.store(status_label, std::memory_order_relaxed);

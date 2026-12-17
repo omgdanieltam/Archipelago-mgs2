@@ -27,6 +27,9 @@ struct Status {
 // Latest client status. Cheap; fine to call every frame (render thread).
 Status poll();
 
+// Whether the last poll() saw a live client heartbeat (any thread; false until polled).
+bool client_live();
+
 // Item messages the client queued since the last call, oldest first, with the client's
 // colour markup ( + '0'..'7'). Render thread.
 std::vector<std::string> new_messages();
@@ -50,7 +53,12 @@ volatile std::uint8_t* at(std::size_t offset);
 // Plugin capabilities the client checks before using a feature.
 constexpr std::uint32_t kCapGrants = 1;
 constexpr std::uint32_t kCapSound = 2;
+constexpr std::uint32_t kCapFeed = 4;  // the feed groups at offset 236 are set
 void set_capability(std::uint32_t bits);
+
+// Feed message groups from the INI's [feed] section (bit order in link.cpp, offset 236);
+// sets kCapFeed so the client tells them apart from an older plugin's 0.
+void set_feed_groups(std::uint32_t groups);
 
 // The plugin's mode, for the client: it only changes the game in kModeArchipelago.
 constexpr std::uint32_t kModeVanilla = 1, kModeArchipelago = 2;
@@ -58,5 +66,24 @@ void set_mode(std::uint32_t mode);
 
 // Bumped every game frame, so the client can tell the plugin is alive.
 void frame_heartbeat(std::uint32_t frame);
+
+// Chapter shortcuts (shortcuts.cpp, planning/FEATURE_IDEAS.md #7).
+// Unlocked bits for the connected seed, and that seed's fingerprint (0 when none / torn).
+std::uint32_t shortcuts_unlocked(std::uint32_t& fingerprint);
+// The shortcut the menu row shows (the client prepares its snapshot), -1 for none.
+void set_shortcut_selected(int bit);
+// Armed at the New Game confirm; cleared once applied or when the title loads. -1 = none.
+void set_shortcut_armed(int bit);
+int shortcut_armed();
+
+struct Snapshot {
+    std::uint32_t fingerprint = 0;
+    int bit = -1;
+    std::uint32_t script_crc = 0;      // original CRC of the cutscene stage's script
+    std::vector<std::uint8_t> image;   // varbuf image
+    std::vector<std::uint8_t> mask;    // bit i of byte i / 8 = copy varbuf byte i
+};
+// The client's snapshot block; false when empty or torn by a client write.
+bool shortcut_snapshot(Snapshot& out);
 
 }  // namespace link

@@ -22,8 +22,9 @@ FetchContent_Declare(safetyhook
     GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(safetyhook)
 
-# stb (public domain): only stb_easy_font.h, a tiny vector font for the text overlay
-# (MGSHDFix's overlay uses the same one). Header-only, so just populate it.
+# stb (public domain): stb_easy_font.h, a tiny vector font for the text overlay (MGSHDFix's
+# overlay uses the same one), and stb_truetype.h for the menu label's font (asi/fonts/).
+# Header-only, so just populate it.
 FetchContent_Declare(stb
     GIT_REPOSITORY https://github.com/nothings/stb.git
     GIT_TAG 6b5799bae8a1fe3792691ef4b72ae26434c3e799)
@@ -42,6 +43,8 @@ add_library(MGS2Archipelago SHARED
     src/pickups.cpp
     src/grants.cpp
     src/sound.cpp
+    src/shortcuts.cpp
+    src/resources.rc
 )
 target_compile_definitions(MGS2Archipelago PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 target_compile_options(MGS2Archipelago PRIVATE /W4 /utf-8)

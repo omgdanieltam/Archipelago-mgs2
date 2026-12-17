@@ -18,6 +18,21 @@
 //   +0xD8  ptr[6] difficulty row sprites
 //   sprite +0x30 u32 flags (0x8000 = hidden), +0x9C float y
 //
+//   +0x78  u32   sub-step (story screen 0xDF060: 0 init, 1 slide-in, 2 input, 0x10 confirmed,
+//                0x20 backed out)
+//   +0x80  u32   pad buttons for the menu (PS2 layout: 0x1000 up, 0x2000 right, 0x4000 down,
+//                0x8000 left; confirm / back bits come from 0xCCB0 / 0xCC90)
+//   sprite +0x98 float x (assumed, next to y)
+//
+// Chapter shortcuts (planning/FEATURE_IDEAS.md #7): the hidden Tanker-Plant row (3) becomes
+// a "Plant shortcut" row while the connected seed has shortcuts unlocked: its picture stays
+// hidden, the overlay draws the label, left / right cycles the unlocked ones. The story
+// screen hands back to the step function (0xE1069: call 0xDF060, then cmp eax,-1); there,
+// before the difficulty screen reads the chapter from the cursor, row 3 becomes Plant (2)
+// and the shortcut is kept pending. At the game start (the dog tag decision) the note byte
+// varbuf 0x240 = bit + 1 (n_title's Plant start reads it before the new-game setup) and
+// the link's "armed" are set; shortcuts.cpp copies the snapshot as the cutscene loads.
+//
 // Rule (0.4.x tests): never un-hide a row. The slide-in is an L2D motion that keeps the
 // rows hidden and reveals them at its end, and the reveal starts each row's text
 // animation; un-hiding a row early made its text play partway, vanish and replay. We only
@@ -36,8 +51,10 @@
 #include <safetyhook.hpp>
 
 #include "game.hpp"
+#include "link.hpp"
 #include "log.hpp"
 #include "memory.hpp"
+#include "overlay.hpp"
 
 namespace {
 
@@ -56,12 +73,28 @@ constexpr std::uint32_t kSpriteHidden = 0x8000;
 
 constexpr std::uint8_t kNormalRow = 2;
 constexpr std::uint8_t kStoryMaskChaptersOnly = 0x06;  // rows 1 (Tanker) and 2 (Plant)
+constexpr std::uint8_t kStoryMaskShortcuts = 0x0E;     // ... and 3, the Plant shortcut row
+constexpr std::ptrdiff_t kScreen = 0x74;   // 0 = story screen (step function's jump table)
+constexpr std::ptrdiff_t kSubStep = 0x78;
+constexpr std::ptrdiff_t kPad = 0x80;
+constexpr std::uint32_t kPadRight = 0x2000, kPadLeft = 0x8000;
+constexpr std::ptrdiff_t kSpriteX = 0x98;
+constexpr std::int16_t kPlantRow = 2, kShortcutRow = 3;
+constexpr std::ptrdiff_t kShortcutNote = 0x240;        // varbuf byte n_title's Plant start reads
+constexpr int kShortcutCount = 5;
+// shortcuts.json order (bit n); the client fills the snapshots, the names are only shown here.
+constexpr const char* kShortcutNames[kShortcutCount] = {
+    "SHELL 1: BOMB DEFUSAL", "SHELL 1: CORE", "SHELL 2: START", "SHELL 2: EMMA ESCORT", "ARSENAL GEAR"};
 
 bool g_force_normal = false;
 bool g_hide_others = false;
 bool g_chapters_only = false;
 bool g_move_rows = true;
 bool g_skip_dogtags = false;
+bool g_shortcuts = false;
+int g_choice = -1;           // shortcut bit the row shows (game thread)
+int g_pending = -1;          // confirmed on the story screen, armed at the game start
+std::uint32_t g_prev_pad = 0;
 std::vector<SafetyHookMid> g_hooks;
 SafetyHookInline g_visibility_hook;
 
@@ -131,15 +164,93 @@ void apply_normal_only(std::uintptr_t work) {
 // Story: Tanker and Plant only. Mask 0x06 (MGSHDFix's first-time code only acts on masks
 // 0x01/0x03/0x05/0x0F, so it stands down), cursor on 1 or 2, "1st Time" (row 0) and
 // Tanker-Plant (row 3) hidden, Tanker/Plant moved up into the first two rows.
-void apply_chapters_only(std::uintptr_t work) {
+float shortcut_row_y(const std::array<float, kStoryRowCount>& layout) {
+    return layout[1] + (layout[1] - layout[0]);
+}
+
+void apply_chapters_only(std::uintptr_t work, bool shortcut_row) {
     const auto layout = g_story_layout.get(work, kStoryRows, "story");
-    set_field<std::uint8_t>(work, kStoryMask, kStoryMaskChaptersOnly);
+    set_field<std::uint8_t>(work, kStoryMask, shortcut_row ? kStoryMaskShortcuts : kStoryMaskChaptersOnly);
     const auto cursor = field<std::int16_t>(work, kStoryCursor, -1);
-    if (cursor != 1 && cursor != 2) set_field<std::int16_t>(work, kStoryCursor, 1);
+    if (cursor != 1 && cursor != 2 && !(shortcut_row && cursor == kShortcutRow))
+        set_field<std::int16_t>(work, kStoryCursor, 1);
     hide(sprite_at(work, kStoryRows, 0));
-    hide(sprite_at(work, kStoryRows, 3));
+    hide(sprite_at(work, kStoryRows, 3));  // Tanker-Plant's picture; the shortcut label is ours
     move_to(sprite_at(work, kStoryRows, 1), layout[0]);
     move_to(sprite_at(work, kStoryRows, 2), layout[1]);
+    // One row step below Plant (the game's own third slot is closer: its rows aren't evenly
+    // spaced, and the label overlapped Plant, 2026-12-14 test). The hidden picture goes
+    // there too, so the game's cursor square lines up with our label.
+    if (shortcut_row) move_to(sprite_at(work, kStoryRows, 3), shortcut_row_y(layout));
+}
+
+// Shortcuts the story screen may offer: unlocked for the seed the live client is connected
+// to (both fingerprints agree), none otherwise.
+std::uint32_t shortcut_mask() {
+    if (!g_shortcuts || !link::client_live()) return 0;
+    std::uint32_t seed_of_mask = 0;
+    const auto mask = link::shortcuts_unlocked(seed_of_mask);
+    const auto seed = link::seed_fingerprint();
+    return seed && seed_of_mask == seed ? mask & ((1u << kShortcutCount) - 1) : 0;
+}
+
+// Next unlocked bit from `bit` in direction `step` (+1 / -1), wrapping.
+int cycle(std::uint32_t mask, int bit, int step) {
+    for (int i = 1; i <= kShortcutCount; ++i) {
+        const int b = ((bit + step * i) % kShortcutCount + kShortcutCount) % kShortcutCount;
+        if (mask >> b & 1) return b;
+    }
+    return bit;
+}
+
+int highest(std::uint32_t mask) {
+    for (int b = kShortcutCount - 1; b >= 0; --b)
+        if (mask >> b & 1) return b;
+    return -1;
+}
+
+// Story screen, every frame: the shortcut row's choice, left / right, the label, and the
+// link's "selected" (the client keeps that shortcut's snapshot ready).
+void update_shortcut_row(std::uintptr_t work, std::uint32_t mask) {
+    const auto screen = field<std::uint32_t>(work, kScreen, 0xFFFFFFFF);
+    const auto step = field<std::uint32_t>(work, kSubStep);
+    // (Back) on the story screen: nothing confirmed yet. The sub-step field is shared by
+    // the screens, so only while the story screen is the one running.
+    if (screen == 0 && (step == 1 || step == 2)) g_pending = -1;
+    if (!mask) {
+        g_choice = -1;
+        link::set_shortcut_selected(-1);
+        return;
+    }
+    if (g_choice < 0 || !(mask >> g_choice & 1)) g_choice = highest(mask);  // furthest point by default
+    const auto cursor = field<std::int16_t>(work, kStoryCursor, -1);
+    const auto pad = field<std::uint32_t>(work, kPad);
+    const auto pressed = pad & ~g_prev_pad;
+    g_prev_pad = pad;
+    if (cursor == kShortcutRow && screen == 0 && step == 2) {
+        if (pressed & kPadRight) g_choice = cycle(mask, g_choice, +1);
+        if (pressed & kPadLeft) g_choice = cycle(mask, g_choice, -1);
+    }
+    link::set_shortcut_selected(g_choice);
+
+    // The label goes where row 3's picture would be, while the rows are shown (the Plant
+    // row's picture is the cue: hidden during the slide-in).
+    const auto plant = sprite_at(work, kStoryRows, kPlantRow);
+    const auto row = sprite_at(work, kStoryRows, kShortcutRow);
+    if (!plant || !row || (field<std::uint32_t>(plant, kSpriteFlags) & kSpriteHidden)) return;
+    const bool several = (mask & (mask - 1)) != 0;
+    const bool on_row = cursor == kShortcutRow;
+    char text[64];
+    std::snprintf(text, sizeof(text), several && on_row ? "SHORTCUT  < %s >" : "SHORTCUT  %s", kShortcutNames[g_choice]);
+    // The rows' text starts kRowTextX menu units right of their anchor (the cursor square).
+    constexpr float kRowTextX = 26.6f;
+    overlay::set_menu_label(text, field<float>(row, kSpriteX) + kRowTextX, field<float>(row, kSpriteY), on_row);
+    static bool logged = false;
+    if (!logged) {
+        logged = true;
+        LOG("shortcut row: mask 0x%X, row 3 sprite x %.1f y %.1f (Plant x %.1f y %.1f)", mask, field<float>(row, kSpriteX),
+            field<float>(row, kSpriteY), field<float>(plant, kSpriteX), field<float>(plant, kSpriteY));
+    }
 }
 
 // Hook: LevelInit (0xE0EF0), after the bounds are chosen and before the cursor is clamped.
@@ -169,8 +280,51 @@ void on_row_visibility(std::uintptr_t work) {
 // prepares the difficulty rows (same work struct) before that screen opens, so its
 // first visit doesn't show all six.
 void on_story_shown(SafetyHookContext& ctx) {
-    if (g_chapters_only) apply_chapters_only(ctx.rbx);
+    if (g_chapters_only) {
+        const auto mask = shortcut_mask();
+        apply_chapters_only(ctx.rbx, mask != 0);
+        update_shortcut_row(ctx.rbx, mask);
+    }
     if (g_hide_others) apply_normal_only(ctx.rbx);
+}
+
+// Hook: the step function right after the story screen returns (0xE1069 + 8: cmp eax,-1;
+// rbx = work, eax = 1 confirmed / -1 back / 0 still running). The difficulty screen and
+// the game start read the chapter from the cursor, so a confirmed shortcut row becomes the
+// Plant row here, after the story screen has slid away (no visible jump).
+void on_story_done(SafetyHookContext& ctx) {
+    if (static_cast<std::uint32_t>(ctx.rax) != 1) return;
+    const auto work = ctx.rbx;
+    g_pending = -1;
+    if (field<std::int16_t>(work, kStoryCursor, -1) != kShortcutRow) return;
+    set_field<std::int16_t>(work, kStoryCursor, kPlantRow);
+    const auto mask = shortcut_mask();
+    if (g_choice >= 0 && mask >> g_choice & 1) {
+        g_pending = g_choice;
+        LOG("shortcut row confirmed: %s (bit %d); starts as a Plant game", kShortcutNames[g_choice], g_choice);
+    } else {
+        LOG("shortcut row confirmed, but no shortcut is available now: a normal Plant game");
+    }
+}
+
+// At the game start (the dog tag decision): a pending shortcut, still available, gets the
+// note byte n_title reads and the link's "armed".
+void start_shortcut() {
+    if (g_pending < 0) return;
+    const int bit = g_pending;
+    g_pending = -1;
+    if (!(shortcut_mask() >> bit & 1)) {
+        LOG("shortcut %d no longer available at the game start (client or seed changed): a normal Plant game", bit);
+        return;
+    }
+    const auto varbuf = field<std::uintptr_t>(game::module_base() + game::VARBUF_POINTER_RVA, 0);
+    if (!varbuf || !mem::readable(varbuf + kShortcutNote, 1)) {
+        LOG("shortcut %d: varbuf not readable at the game start: a normal Plant game", bit);
+        return;
+    }
+    link::set_shortcut_armed(bit);
+    *reinterpret_cast<std::uint8_t*>(varbuf + kShortcutNote) = static_cast<std::uint8_t>(bit + 1);
+    LOG("shortcut %d (%s) armed: note %d written for n_title", bit, kShortcutNames[bit], bit + 1);
 }
 
 // ---------------------------------------------------------------- dog tag screen
@@ -185,6 +339,7 @@ void on_story_shown(SafetyHookContext& ctx) {
 // 2002 bit so every Archipelago game uses the 2001 dog tags (user's choice, 2026-12-02).
 
 void on_dogtag_decision(SafetyHookContext& ctx) {
+    start_shortcut();
     if (!g_skip_dogtags) return;
     ctx.rcx &= ~std::uintptr_t{0xFFFF};  // cx: the both-cleared bits
     const auto player = field<std::uintptr_t>(game::module_base() + game::PLAYER_POINTER_RVA, 0);
@@ -214,15 +369,17 @@ void hook_after_calls(std::uintptr_t function, const char* name) {
 
 namespace menu {
 
-void install(bool force_normal, bool hide_others, bool chapters_only, bool move_rows, bool skip_dogtags) {
+void install(bool force_normal, bool hide_others, bool chapters_only, bool move_rows, bool skip_dogtags,
+             bool shortcuts) {
     g_skip_dogtags = skip_dogtags;
+    g_shortcuts = shortcuts && chapters_only;  // the row reuses the chapters-only layout
     g_force_normal = force_normal;
     g_hide_others = hide_others;
     g_chapters_only = chapters_only;
     g_move_rows = move_rows;
-    LOG("menu: force Normal %s, hide other difficulties %s, chapters only %s, move rows %s",
+    LOG("menu: force Normal %s, hide other difficulties %s, chapters only %s, move rows %s, shortcuts %s",
         force_normal ? "ON" : "off", hide_others ? "ON" : "off", chapters_only ? "ON" : "off",
-        move_rows ? "ON" : "off");
+        move_rows ? "ON" : "off", g_shortcuts ? "ON" : "off");
 
     // Story screen. ShowGameMenu's first 7 bytes (movzx edx,byte [rcx+9Ch]) are MGSHDFix's
     // hook jump, so match from the 8th byte and step back.
@@ -258,9 +415,16 @@ void install(bool force_normal, bool hide_others, bool chapters_only, bool move_
         }
     }
 
-    // Dog tag screen skip: movzx ecx,word [rax+158Ah] / and cx,0Ch / mov [rbx+78h],edx /
-    // cmp cx,0Ch / jne -- hooked at the cmp (+0x0E).
-    if (skip_dogtags)
+    // Story screen done: mov rcx,rbx / call <story> / cmp eax,-1 / je / cmp eax,1 / jne /
+    // mov eax,2 -- hooked at the cmp (+8).
+    if (g_shortcuts)
+        if (const auto at = mem::scan("48 8B CB E8 ?? ?? ?? ?? 83 F8 FF 74 ?? 83 F8 01 0F 85 ?? ?? ?? ?? B8 02 00 00 00",
+                                      "story screen done"))
+            hook(at + 8, on_story_done, "story screen done");
+
+    // Dog tag screen skip and the shortcut start: movzx ecx,word [rax+158Ah] / and cx,0Ch /
+    // mov [rbx+78h],edx / cmp cx,0Ch / jne -- hooked at the cmp (+0x0E).
+    if (skip_dogtags || g_shortcuts)
         if (const auto at = mem::scan("0F B7 88 8A 15 00 00 66 83 E1 0C 89 53 78 66 83 F9 0C 75",
                                       "NewGame both-cleared check"))
             hook(at + 0x0E, on_dogtag_decision, "dog tag screen skip");

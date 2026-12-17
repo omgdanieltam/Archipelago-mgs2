@@ -46,6 +46,7 @@
 #include "game.hpp"
 #include "grants.hpp"
 #include "pickups.hpp"
+#include "shortcuts.hpp"
 #include "log.hpp"
 #include "memory.hpp"
 
@@ -131,6 +132,12 @@ void on_load(SafetyHookContext& ctx) {
     const auto end = script_end(script);
     if (!end) return;
     const auto crc = crc32(reinterpret_cast<const std::uint8_t*>(script), *end);
+    std::string stage;  // known for patched stages only (n_title among them)
+    {
+        std::lock_guard lock(g_mutex);
+        if (const auto it = g_by_original.find(crc); it != g_by_original.end()) stage = it->second;
+    }
+    shortcuts::before_script(crc, stage);  // any stage, patched or not: a shortcut's cutscene stage
 
     std::lock_guard lock(g_mutex);
     if (const auto it = g_by_original.find(crc); it != g_by_original.end()) {

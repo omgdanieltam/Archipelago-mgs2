@@ -14,7 +14,7 @@ Usage (from the repo root):
     python tools/build_apworld.py --asi asi/build/Release/MGS2Archipelago.asi   # bundle the plugin
 
 --asi puts the ASI plugin inside the apworld (client/MGS2Archipelago.asi), where /patch
-installs it from. Releases always bundle it (the workflow passes --asi); without it the
+installs it from, plus the licence of the font built into it (client/fonts/). Releases always bundle it (the workflow passes --asi); without it the
 apworld still works, but players have to install the plugin themselves.
 
 Deliberately NOT setting maximum_ap_version: a world distributed on its own wants
@@ -118,6 +118,11 @@ def build(out_dir: str, asi: str | None = None) -> str:
             bundled = f"{WORLD_NAME}/client/MGS2Archipelago.asi"
             zf.write(asi, bundled)
             written.append(bundled)
+            # The plugin carries the label font (Michroma, SIL OFL 1.1); its licence
+            # goes with it.
+            font_licence = f"{WORLD_NAME}/client/fonts/Michroma-OFL.txt"
+            zf.write(os.path.join(AP_ROOT, "asi", "fonts", "OFL.txt"), font_licence)
+            written.append(font_licence)
         zf.writestr(f"{WORLD_NAME}/archipelago.json", json.dumps(manifest, indent=1))
         written.append(f"{WORLD_NAME}/archipelago.json")
 

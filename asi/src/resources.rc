@@ -1,0 +1,5 @@
+#include "resource.h"
+
+// The New Game shortcut label's font (overlay.cpp). Michroma Regular, Copyright 2011
+// The Michroma Project Authors, SIL Open Font License 1.1 (asi/fonts/OFL.txt), unmodified.
+IDR_LABEL_FONT RCDATA "../fonts/Michroma-Regular.ttf"

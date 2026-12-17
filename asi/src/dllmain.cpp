@@ -5,19 +5,21 @@
 //
 // Current features: stage scripts patched in memory as they load (scripts.cpp; [scripts]
 // patch, default on; needs ap_patch.py --plugin), the New Game menu edits in menu.cpp ([menu] force_normal, hide_others,
-// chapters_only, move_rows; all default on), a status label shown at all times
+// chapters_only, move_rows, skip_dogtags, shortcuts; all default on), a status label shown at all times
 // (overlay.cpp: versions and client connection, fed by the client through link.cpp;
 // [overlay] status_label, default on), the item feed in the top-left (overlay.cpp;
-// [overlay] item_feed, default on), and a stage/difficulty log. With [debug] dump_text=1
+// [overlay] item_feed, default on; [feed] picks which server messages also show there), and a stage/difficulty log. With [debug] dump_text=1
 // (off by default; development only) it also saves the decrypted .text to
 // MGS2Archipelago_text.bin if that file is missing (for offline disassembly; the exe is
 // SteamStub-encrypted on disk).
 
 #include <windows.h>
 
+#include <cstdint>
 #include <cwchar>
 #include <cwctype>
 #include <filesystem>
+#include <iterator>
 #include <optional>
 #include <string>
 
@@ -32,7 +34,7 @@
 #include "scripts.hpp"
 #include "sound.hpp"
 
-#define AP_ASI_VERSION "0.13.7"
+#define AP_ASI_VERSION "0.14.4"
 
 namespace {
 
@@ -128,9 +130,23 @@ DWORD WINAPI worker(LPVOID) {
             if (patched)
                 menu::install(setting(L"menu", L"force_normal", true), setting(L"menu", L"hide_others", true),
                               setting(L"menu", L"chapters_only", true), setting(L"menu", L"move_rows", true),
-                              setting(L"menu", L"skip_dogtags", true));
+                              setting(L"menu", L"skip_dogtags", true), setting(L"menu", L"shortcuts", true));
             const bool label = setting(L"overlay", L"status_label", true);
             const bool feed = setting(L"overlay", L"item_feed", true);
+            if (patched) {
+                // [feed]: which server messages the client also puts in the feed (bit order
+                // in link.cpp, offset 236). Item lines are [overlay] item_feed's.
+                struct Group { const wchar_t* key; bool on; };
+                constexpr Group kGroups[] = {
+                    {L"hints_for_you", true}, {L"hints_in_your_world", true}, {L"goals", true},
+                    {L"release_collect", true}, {L"countdown", true}, {L"server", true},
+                    {L"joins", false}, {L"chat", false}};
+                std::uint32_t groups = 0;
+                for (std::size_t i = 0; i < std::size(kGroups); ++i)
+                    if (setting(L"feed", kGroups[i].key, kGroups[i].on)) groups |= 1u << i;
+                link::set_feed_groups(groups);
+                LOG("feed: message groups 0x%X", groups);
+            }
             // The overlay's game-present hook also drives grants each frame, so it's always on
             // in Archipelago mode (label/feed only decide what's drawn).
             overlay_on = true;  // vanilla mode shows its notice; label/feed decide the rest

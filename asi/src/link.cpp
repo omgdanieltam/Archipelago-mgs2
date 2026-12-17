@@ -4,7 +4,7 @@
 // (little-endian; keep in sync with worlds/mgs2/client/plugin_link.py):
 //
 //   0   char[8]  magic "MGS2APL\0"
-//   8   u32      layout version (4)
+//   8   u32      layout version (5)
 //   12  u32      client heartbeat, bumped on every client poll (~4 times a second)
 //   16  u32      connection state: 0 not connected, 1 connected, 2 connected but the
 //                seed's apworld version doesn't match (the client won't touch the game),
@@ -16,7 +16,8 @@
 //   56  char[64] slot name, NUL-terminated UTF-8 (empty when not connected)
 //   120 char[32] plugin version (written by the plugin)
 //   152 char[32] the seed's apworld version, when state is 2
-//   184 u32      plugin capabilities (written by the plugin): bit 0 = applies grant batches
+//   184 u32      plugin capabilities (written by the plugin): bit 0 = applies grant batches,
+//                bit 1 = plays the item sound, bit 2 = feed groups at 236 are set
 //   188 u32      plugin frame heartbeat (written by the plugin, every game frame)
 //   192 u32      sound request counter (client bumps it per request; see sound.cpp)
 //   196 u32      requested sound id (0 = the item sound from the plugin's INI)
@@ -25,6 +26,16 @@
 //                patched), 2 Archipelago. The client only changes the game in mode 2.
 //   208 u32      item classes that play the item sound ([sound] classes): AP item-flag mask,
 //                1 progression, 3 progression + useful (default), 0 = every item
+//   220 u32      chapter shortcuts unlocked for the connected seed (bit n = shortcut n);
+//                0 when not connected or the seed has them off (client)
+//   224 u32      the seed fingerprint that mask belongs to (client)
+//   228 u32      shortcut armed (plugin, at the New Game confirm): bit + 1, 0 none
+//   232 u32      shortcut selected (plugin, while the menu row shows one): bit + 1, 0 none;
+//                the client keeps the snapshot block on it
+//   236 u32      feed message groups ([feed] in the INI; plugin, with capability bit 2):
+//                bit 0 hints for you, 1 hints in your world, 2 goals, 3 release / collect,
+//                4 countdown, 5 server messages, 6 join / part, 7 chat. The client filters
+//                its feed lines on it (item lines are [overlay] item_feed's).
 //   256 u32      messages written so far (message n is in slot n % 16)
 //   512 16 x char[256]  message slots: NUL-terminated UTF-8; a  byte followed by a
 //                colour code ('0'..'7') switches colour for the text after it
@@ -36,6 +47,10 @@
 //         4 bytes: u16 location flag, u8 chapter (1 Tanker, 2 Plant), u8 pad. Written by
 //         the client while connected; the plugin marks them collected as each area's
 //         script loads (pickups.cpp), so their markers never spawn.
+//   49152 shortcut snapshot (client): u32 generation, u32 seed fingerprint, u32 bit + 1
+//         (0 empty), u32 original script CRC of the shortcut's cutscene stage, then the
+//         varbuf image (0x1C00 bytes) and its mask (0x380: bit i of byte i / 8 = copy byte
+//         i). The plugin copies it as that script loads (shortcuts.cpp).
 //
 // The plugin only reads the client fields; a read that straddles a client write (sequence
 // odd, or changed during the copy) is dropped and the last good one kept.
@@ -58,7 +73,7 @@ namespace {
 constexpr wchar_t kName[] = L"Local\\MGS2Archipelago";
 constexpr DWORD kSize = 65536;
 constexpr char kMagic[8] = {'M', 'G', 'S', '2', 'A', 'P', 'L', '\0'};
-constexpr std::uint32_t kLayout = 4;
+constexpr std::uint32_t kLayout = 5;
 constexpr ULONGLONG kClientTimeoutMs = 3000;
 
 constexpr std::size_t kHeartbeat = 12, kConnected = 16, kSequence = 20, kClientVersion = 24, kSlot = 56,
@@ -67,6 +82,9 @@ constexpr std::size_t kClientVersionSize = 32, kSlotSize = 64, kPluginVersionSiz
 constexpr std::size_t kMessageCount = 256, kMessages = 512, kMessageSlots = 16, kMessageSize = 256;
 constexpr std::size_t kCapabilities = 184, kFrameHeartbeat = 188, kMode = 212, kSeedFingerprint = 216,
                       kBatchStatus = 32768 + 4;
+constexpr std::size_t kShortcuts = 220, kShortcutsSeed = 224, kShortcutArmed = 228, kShortcutSelected = 232;
+constexpr std::size_t kFeedGroups = 236;
+constexpr std::size_t kSnapshot = 49152, kSnapshotImage = 0x1C00, kSnapshotMask = 0x380;
 constexpr std::size_t kNamesGeneration = 8192, kNamesCount = 8196, kNames = 8200, kNameEntry = 48, kMaxNames = 500;
 
 volatile std::uint8_t* g_block = nullptr;
@@ -91,6 +109,7 @@ ULONGLONG g_heartbeat_seen_at = 0;
 bool g_heartbeat_known = false;
 link::Status g_last;
 std::uint32_t g_messages_seen = 0;  // render thread, after open()
+std::atomic<bool> g_client_live = false;  // poll()'s last answer, for other threads
 
 }  // namespace
 
@@ -118,6 +137,8 @@ void open(const char* plugin_version) {
     const std::uint32_t no_capabilities = 0;
     std::memcpy(block + kCapabilities, &no_capabilities, 4);
     std::memcpy(block + kMode, &no_capabilities, 4);  // starting up until set_mode()
+    std::memcpy(block + kShortcutArmed, &no_capabilities, 4);     // nothing armed or selected
+    std::memcpy(block + kShortcutSelected, &no_capabilities, 4);  // from an earlier session
     // Messages already there are from before the game started: don't replay them.
     std::memcpy(&g_messages_seen, block + kMessageCount, sizeof(g_messages_seen));
     std::atomic_thread_fence(std::memory_order_release);
@@ -151,11 +172,14 @@ Status poll() {
             }
             s.client_running = g_heartbeat_seen_at && now - g_heartbeat_seen_at < kClientTimeoutMs;
             if (!s.client_running) s.connected = s.seed_mismatch = s.other_seed_save = s.vanilla_save = false;
+            g_client_live.store(s.client_running, std::memory_order_relaxed);
             g_last = std::move(s);
         }
     }
     return g_last;
 }
+
+bool client_live() { return g_client_live.load(std::memory_order_relaxed); }
 
 std::vector<std::string> new_messages() {
     std::vector<std::string> out;
@@ -229,6 +253,12 @@ void set_capability(std::uint32_t bits) {
     *p = *p | bits;
 }
 
+void set_feed_groups(std::uint32_t groups) {
+    if (!g_block) return;
+    *reinterpret_cast<volatile std::uint32_t*>(g_block + kFeedGroups) = groups;
+    set_capability(kCapFeed);
+}
+
 void frame_heartbeat(std::uint32_t frame) {
     if (g_block) *reinterpret_cast<volatile std::uint32_t*>(g_block + kFrameHeartbeat) = frame;
 }
@@ -250,6 +280,47 @@ bool checked_spots(std::uint32_t& fingerprint, std::vector<std::pair<std::uint16
 
 void set_mode(std::uint32_t mode) {
     if (g_block) *reinterpret_cast<volatile std::uint32_t*>(g_block + kMode) = mode;
+}
+
+std::uint32_t shortcuts_unlocked(std::uint32_t& fingerprint) {
+    fingerprint = 0;
+    if (!g_block) return 0;
+    const auto seq_before = read_u32(kSequence);
+    if (seq_before & 1) return 0;
+    const auto mask = read_u32(kShortcuts);
+    fingerprint = read_u32(kShortcutsSeed);
+    if (read_u32(kSequence) != seq_before) { fingerprint = 0; return 0; }
+    return mask;
+}
+
+void set_shortcut_selected(int bit) {
+    if (g_block) *reinterpret_cast<volatile std::uint32_t*>(g_block + kShortcutSelected) = bit < 0 ? 0u : bit + 1u;
+}
+
+void set_shortcut_armed(int bit) {
+    if (g_block) *reinterpret_cast<volatile std::uint32_t*>(g_block + kShortcutArmed) = bit < 0 ? 0u : bit + 1u;
+}
+
+int shortcut_armed() {
+    if (!g_block) return -1;
+    const auto v = read_u32(kShortcutArmed);
+    return v ? static_cast<int>(v) - 1 : -1;
+}
+
+bool shortcut_snapshot(Snapshot& out) {
+    if (!g_block) return false;
+    const auto seq_before = read_u32(kSequence);
+    if (seq_before & 1) return false;
+    const auto bit_plus_one = read_u32(kSnapshot + 8);
+    if (!bit_plus_one) return false;
+    out.fingerprint = read_u32(kSnapshot + 4);
+    out.bit = static_cast<int>(bit_plus_one) - 1;
+    out.script_crc = read_u32(kSnapshot + 12);
+    out.image.resize(kSnapshotImage);
+    out.mask.resize(kSnapshotMask);
+    for (std::size_t i = 0; i < kSnapshotImage; ++i) out.image[i] = g_block[kSnapshot + 16 + i];
+    for (std::size_t i = 0; i < kSnapshotMask; ++i) out.mask[i] = g_block[kSnapshot + 16 + kSnapshotImage + i];
+    return read_u32(kSequence) == seq_before;
 }
 
 }  // namespace link

@@ -20,4 +20,9 @@ void set_enabled(bool status_label, bool item_feed);
 // a notice that fades after a few seconds, and a warning line while the client runs.
 void set_vanilla(bool vanilla);
 
+// A text label on a New Game menu row (menu.cpp: the Plant shortcut row), at the row's
+// position in the menu's own 2D coordinates. Shown only while it keeps being set (the
+// story screen sets it every frame); highlighted = the cursor is on the row.
+void set_menu_label(const char* text, float menu_x, float menu_y, bool highlighted);
+
 }  // namespace overlay

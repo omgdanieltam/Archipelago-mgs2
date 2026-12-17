@@ -5,7 +5,7 @@ on screen, and item messages in the top-left. Whichever side starts first create
 block; the other opens it. Layout (little-endian; keep in sync with link.cpp):
 
     0   char[8]  magic "MGS2APL\\0"
-    8   u32      layout version (4)
+    8   u32      layout version (5)
     12  u32      client heartbeat, bumped on every update
     16  u32      connection state: 0 not connected, 1 connected, 2 connected but the
                  seed's apworld version doesn't match (the client won't touch the game),
@@ -27,6 +27,16 @@ block; the other opens it. Layout (little-endian; keep in sync with link.cpp):
                  (not patched), 2 Archipelago. The client only changes the game in mode 2.
     208 u32      item classes that play the item sound (plugin's [sound] classes), as an
                  item-flag mask: 1 progression, 3 progression + useful, 0 = every item
+    220 u32      chapter shortcuts unlocked for the connected seed: bit n = shortcut n
+                 (shortcuts.json); 0 when not connected or the seed has them off
+    224 u32      the seed fingerprint that mask belongs to (0 with it)
+    228 u32      shortcut armed (written by the plugin at the New Game confirm): bit + 1,
+                 0 none. The plugin clears it once applied, and when the title loads
+    232 u32      shortcut selected (written by the plugin while its menu row shows one):
+                 bit + 1, 0 none. The client keeps the snapshot block on that shortcut
+    236 u32      feed message groups (written by the plugin from its [feed] INI section,
+                 with capability bit 2 = CAP_FEED): FEED_* bits. Without CAP_FEED the client
+                 uses FEED_DEFAULT
     256 u32      messages written so far (message n is in slot n % 16)
     512 16 x char[256]  message slots: NUL-terminated UTF-8 with colour markers, a
                  \\x01 byte followed by one of COLOURS' codes, switching colour for the
@@ -45,6 +55,11 @@ block; the other opens it. Layout (little-endian; keep in sync with link.cpp):
     40960 checked spots: u32 generation, u32 seed fingerprint, u32 count, then entries of
                  4 bytes (u16 location flag, u8 chapter, u8 pad). The plugin marks them
                  collected as each area's script loads, so their markers don't spawn.
+    49152 shortcut snapshot (client): u32 generation, u32 seed fingerprint, u32 shortcut
+                 bit + 1 (0 empty), u32 original script CRC of its cutscene stage, then the
+                 varbuf image (0x1C00 bytes) and its mask (0x380 bytes: bit i of byte i // 8
+                 = copy varbuf byte i). The plugin copies it into varbuf as that script
+                 loads, before any of it runs (asi/src/shortcuts.cpp).
 
 Windows only; without the plugin the block just sits unread. Never raises.
 """
@@ -54,7 +69,7 @@ import struct
 NAME = "Local\\MGS2Archipelago"
 SIZE = 65536
 MAGIC = b"MGS2APL\0"
-LAYOUT = 4
+LAYOUT = 5
 
 NOT_CONNECTED, CONNECTED, SEED_MISMATCH, OTHER_SEED_SAVE, VANILLA_SAVE = 0, 1, 2, 3, 4
 
@@ -62,11 +77,18 @@ _HEARTBEAT, _CONNECTED, _SEQUENCE = 12, 16, 20
 _CLIENT_VERSION, _SLOT, _PLUGIN_VERSION, _SEED_VERSION = 24, 56, 120, 152
 _MESSAGE_COUNT, _MESSAGES, MESSAGE_SLOTS, MESSAGE_SIZE = 256, 512, 16, 256
 _NAMES_GENERATION, _NAMES_COUNT, _NAMES, NAME_ENTRY, MAX_NAMES = 8192, 8196, 8200, 48, 500
-_CAPABILITIES, CAP_GRANTS, CAP_SOUND = 184, 1, 2
+_CAPABILITIES, CAP_GRANTS, CAP_SOUND, CAP_FEED = 184, 1, 2, 4
+# Feed message groups (the plugin's [feed] INI section, at _FEED_GROUPS with CAP_FEED set).
+_FEED_GROUPS = 236
+(FEED_HINTS_FOR_YOU, FEED_HINTS_IN_YOUR_WORLD, FEED_GOALS, FEED_RELEASE_COLLECT, FEED_COUNTDOWN, FEED_SERVER,
+ FEED_JOINS, FEED_CHAT) = (1 << i for i in range(8))
+FEED_DEFAULT = 0x3F     # all but joins and chat (an older plugin has no [feed])
 _MODE, MODE_VANILLA, MODE_ARCHIPELAGO = 212, 1, 2
 _SEED_FINGERPRINT = 216
 _CHECKED, MAX_CHECKED = 40960, 1024
 _SOUND_REQUEST, _SOUND_ID, _SOUND_CLASSES = 192, 196, 208
+_SHORTCUTS, _SHORTCUTS_SEED, _SHORTCUT_ARMED, _SHORTCUT_SELECTED = 220, 224, 228, 232
+_SNAPSHOT, SNAPSHOT_IMAGE, SNAPSHOT_MASK = 49152, 0x1C00, 0x380
 _BATCH, _BATCH_OPS, OP_SIZE, MAX_OPS = 32768, 32768 + 32, 16, 64
 BASE_VARBUF, BASE_PLAYER, BASE_INVENTORY = 0, 1, 2
 SUBMITTED, APPLIED, REJECTED = 1, 2, 3
@@ -245,12 +267,54 @@ class PluginLink:
         except (ValueError, struct.error):
             return None
 
+    def feed_groups(self) -> int:
+        """Which server-message groups go to the feed (FEED_* bits): the plugin's [feed]
+        settings, or FEED_DEFAULT when the running plugin doesn't publish them."""
+        if not self._open():
+            return FEED_DEFAULT
+        try:
+            if not struct.unpack_from("<I", self.mm, _CAPABILITIES)[0] & CAP_FEED:
+                return FEED_DEFAULT
+            return struct.unpack_from("<I", self.mm, _FEED_GROUPS)[0]
+        except (ValueError, struct.error):
+            return FEED_DEFAULT
+
     def play_sound(self, sound_id: int = 0) -> None:
         """Ask the plugin to play a game sound effect: sound_id, or 0 for its item sound."""
         def fill(mm):
             struct.pack_into("<I", mm, _SOUND_ID, sound_id & 0x7FF)
             request = struct.unpack_from("<I", mm, _SOUND_REQUEST)[0]
             struct.pack_into("<I", mm, _SOUND_REQUEST, (request + 1) & 0xFFFFFFFF)   # last
+        self._write(fill)
+
+    def write_shortcuts(self, mask: int, fingerprint: int) -> None:
+        """The unlocked chapter shortcuts for the connected seed (0, 0 clears them)."""
+        def fill(mm):
+            struct.pack_into("<II", mm, _SHORTCUTS, mask & 0xFFFFFFFF, fingerprint & 0xFFFFFFFF if mask else 0)
+        self._write(fill)
+
+    def shortcut_selected(self) -> int | None:
+        """The shortcut bit the plugin's menu row shows, or None."""
+        if not self._open():
+            return None
+        try:
+            value = struct.unpack_from("<I", self.mm, _SHORTCUT_SELECTED)[0]
+        except (ValueError, struct.error):
+            return None
+        return value - 1 if value else None
+
+    def write_snapshot(self, fingerprint: int, bit: int, script_crc: int, image: bytes, mask: bytes) -> None:
+        """Put one shortcut's snapshot where the plugin copies it from (see the layout)."""
+        if len(image) != SNAPSHOT_IMAGE or len(mask) != SNAPSHOT_MASK:
+            raise ValueError("snapshot image/mask size")
+
+        def fill(mm):
+            at = _SNAPSHOT + 16
+            mm[at:at + SNAPSHOT_IMAGE] = image
+            mm[at + SNAPSHOT_IMAGE:at + SNAPSHOT_IMAGE + SNAPSHOT_MASK] = mask
+            generation = struct.unpack_from("<I", mm, _SNAPSHOT)[0]
+            struct.pack_into("<IIII", mm, _SNAPSHOT, (generation + 1) & 0xFFFFFFFF, fingerprint & 0xFFFFFFFF,
+                             bit + 1, script_crc & 0xFFFFFFFF)
         self._write(fill)
 
     def plugin_version(self) -> str | None:
