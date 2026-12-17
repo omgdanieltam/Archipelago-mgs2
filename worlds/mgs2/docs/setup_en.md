@@ -30,25 +30,7 @@ from the server host. Each pickup shows the name of what it holds while the clie
 connected, and a short sound plays when you receive a progression or useful item from
 another player.
 
-Settings go in `plugins\MGS2Archipelago.ini` (create it if it isn't there; a missing setting
-keeps its default). `1` is on, `0` is off:
-
-```ini
-[feed]
-hints_for_you=1        ; hints for your items, in any world
-hints_in_your_world=1  ; hints for other players' items in your world
-goals=1                ; a player completed their goal
-release_collect=1      ; a player released or collected
-countdown=1            ; !countdown
-server=1               ; messages from the server host
-joins=0                ; players joining and leaving
-chat=0                 ; chat
-[sound]
-classes=useful         ; which received items play the sound: progression | useful | all
-```
-
-The client window always shows every message; these only choose what also appears in game.
-Restart the game after changing them.
+These can be adjusted, but you don't have to: see [Optional: plugin settings](#optional-plugin-settings).
 
 ## Patching the game (once)
 
@@ -180,6 +162,30 @@ Host the generated multiworld with the Launcher's **Host** option, then connect 
 | `/connect <address>` | Connect to an Archipelago server. |
 | `/mgs2` | Show what the client sees in the game (stage, save, items processed). |
 | `/debug` | Show detail messages (checks, grants, stage changes) in the client window. |
+
+## Optional: plugin settings
+
+**You don't need this file.** Nothing creates it, and the plugin works with its defaults (the
+values shown below). Only create `plugins\MGS2Archipelago.ini` (in the MGS2 folder) if you want
+to change something, and only list the settings you change: a missing setting keeps its
+default. `1` is on, `0` is off:
+
+```ini
+[feed]
+hints_for_you=1        ; hints for your items, in any world
+hints_in_your_world=1  ; hints for other players' items in your world
+goals=1                ; a player completed their goal
+release_collect=1      ; a player released or collected
+countdown=1            ; !countdown
+server=1               ; messages from the server host
+joins=0                ; players joining and leaving
+chat=0                 ; chat
+[sound]
+classes=useful         ; which received items play the sound: progression | useful | all
+```
+
+The client window always shows every message; these only choose what also appears in game.
+Restart the game after changing them.
 
 ## Switching Rooms
 

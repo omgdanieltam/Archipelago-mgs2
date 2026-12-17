@@ -178,9 +178,9 @@ With `chapter_shortcuts: true` (the default), the Plant has five shortcuts:
 | Shortcut | Starts | Unlocks with |
 |---|---|---|
 | Shell 1: Bomb Defusal | after Stillman's briefing | any of Stillman's gifts (Coolant, Sensor A, card) |
-| Shell 1: Core | after the Ninja, at the Strut E heliport | the Phone or B.D.U. given after Fatman |
-| Shell 2: Start | after the Harrier | the Harrier's reward |
-| Shell 2: Emma Escort | right after Vamp | Vamp's reward |
+| Shell 1: Core | after defeating Fatman, at the Strut E heliport | the Phone or B.D.U. given after Fatman |
+| Shell 2: Start | after defeating the Harrier | the Harrier's reward |
+| Shell 2: Emma Escort | after defeating Vamp, before meeting Emma | Vamp's reward |
 | Arsenal Gear | at the Arsenal | a save of this seed reaching the Arsenal |
 
 Each unlocks once you've actually played that event (skipping past it with a sequence break
