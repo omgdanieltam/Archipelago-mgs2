@@ -113,11 +113,29 @@ theirs.
 
 ## What does another world's item look like in MGS2?
 
-Every Archipelago pickup in the game keeps its usual look. While the client is connected, it's
-named after what it holds: your item's name, or **AP ITEM: <PLAYER>** for another player's. If it
-says **AP ITEM (OFFLINE)**, the client wasn't connected when it appeared: the pickup still counts
-and is sent when you reconnect. Pickups keep the name they appeared with, so after connecting, go
-through a door to see their real names. **INVALID AP SEED** or **INVALID AP SAVE** means the
+While the client is connected, every pickup looks like what it holds:
+
+- **Another player's item** is a floating **Archipelago logo**, with no box.
+- **Your own item** is in the box the game uses for it, with its label: a Ration, an M4 case, SOCOM
+  ammo and so on. The few items MGS2 never leaves lying around have their own labelled boxes:
+
+| Item | Looks like |
+|---|---|
+| Progressive Card | dark blue box, CARD |
+| M.O. Disc | grey box, M.O. DISC |
+| Phone | grey case, PHONE |
+| B.D.U. | small brown box, B.D.U. |
+| Binoculars | small brown box, BINOCULARS |
+| HF Blade | weapon case, HF BLADE |
+
+A pickup shows the item, not which chapter it's for: an M9 Ammo box in the Tanker can hold the
+Plant's. The name you see when you take it says which.
+
+Each pickup is also named after what it holds: your item's name, or **AP ITEM: <PLAYER>** for
+another player's. If it says **AP ITEM (OFFLINE)** and has the spot's original look, the client
+wasn't connected when it appeared: the pickup still counts and is sent when you reconnect. Pickups
+keep the look and name they appeared with, so after connecting, go through a door to see the real
+ones. **INVALID AP SEED** or **INVALID AP SAVE** means the
 loaded save isn't one of this seed's, so nothing in it counts: load this seed's save, or start a new
 game.
 

@@ -5,7 +5,7 @@ on screen, and item messages in the top-left. Whichever side starts first create
 block; the other opens it. Layout (little-endian; keep in sync with link.cpp):
 
     0   char[8]  magic "MGS2APL\\0"
-    8   u32      layout version (5)
+    8   u32      layout version (6)
     12  u32      client heartbeat, bumped on every update
     16  u32      connection state: 0 not connected, 1 connected, 2 connected but the
                  seed's apworld version doesn't match (the client won't touch the game),
@@ -60,6 +60,10 @@ block; the other opens it. Layout (little-endian; keep in sync with link.cpp):
                  varbuf image (0x1C00 bytes) and its mask (0x380 bytes: bit i of byte i // 8
                  = copy varbuf byte i). The plugin copies it into varbuf as that script
                  loads, before any of it runs (asi/src/shortcuts.cpp).
+    57344 pickup looks: u32 generation, u32 count (up to MAX_LOOKS), then entries of 16
+                 bytes: u32 location flag, then the u32 hashes of the box, shadow and label
+                 models of the item it holds (looks.py). Empty while not linked; a pickup
+                 with no entry keeps its vanilla look (asi/src/pickups.cpp).
 
 Windows only; without the plugin the block just sits unread. Never raises.
 """
@@ -69,7 +73,7 @@ import struct
 NAME = "Local\\MGS2Archipelago"
 SIZE = 65536
 MAGIC = b"MGS2APL\0"
-LAYOUT = 5
+LAYOUT = 6
 
 NOT_CONNECTED, CONNECTED, SEED_MISMATCH, OTHER_SEED_SAVE, VANILLA_SAVE = 0, 1, 2, 3, 4
 
@@ -77,6 +81,7 @@ _HEARTBEAT, _CONNECTED, _SEQUENCE = 12, 16, 20
 _CLIENT_VERSION, _SLOT, _PLUGIN_VERSION, _SEED_VERSION = 24, 56, 120, 152
 _MESSAGE_COUNT, _MESSAGES, MESSAGE_SLOTS, MESSAGE_SIZE = 256, 512, 16, 256
 _NAMES_GENERATION, _NAMES_COUNT, _NAMES, NAME_ENTRY, MAX_NAMES = 8192, 8196, 8200, 48, 500
+_LOOKS, LOOK_ENTRY, MAX_LOOKS = 57344, 16, 500
 _CAPABILITIES, CAP_GRANTS, CAP_SOUND, CAP_FEED = 184, 1, 2, 4
 # Feed message groups (the plugin's [feed] INI section, at _FEED_GROUPS with CAP_FEED set).
 _FEED_GROUPS = 236
@@ -193,6 +198,18 @@ class PluginLink:
                 mm[at + 2:at + NAME_ENTRY] = name.encode("ascii", "replace")[:NAME_ENTRY - 3].ljust(NAME_ENTRY - 2, b"\0")
             generation = struct.unpack_from("<I", mm, _NAMES_GENERATION)[0]
             struct.pack_into("<II", mm, _NAMES_GENERATION, (generation + 1) & 0xFFFFFFFF, len(entries))
+        self._write(fill)
+
+    def write_looks(self, looks: dict[int, tuple[int, int, int]]) -> None:
+        """Model hashes (box, shadow, label) by location flag, for the plugin to give each
+        marker the look of its item as it spawns. An empty dict clears them."""
+        entries = sorted(looks.items())[:MAX_LOOKS]
+
+        def fill(mm):
+            for i, (flag, hashes) in enumerate(entries):
+                struct.pack_into("<4I", mm, _LOOKS + 8 + i * LOOK_ENTRY, flag & 0xFFFF, *hashes)
+            generation = struct.unpack_from("<I", mm, _LOOKS)[0]
+            struct.pack_into("<II", mm, _LOOKS, (generation + 1) & 0xFFFFFFFF, len(entries))
         self._write(fill)
 
     def plugin_mode(self) -> int:

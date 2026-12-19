@@ -34,7 +34,7 @@
 #include "scripts.hpp"
 #include "sound.hpp"
 
-#define AP_ASI_VERSION "0.14.4"
+#define AP_ASI_VERSION "0.15.0"
 
 namespace {
 
@@ -120,6 +120,7 @@ DWORD WINAPI worker(LPVOID) {
             if (setting(L"debug", L"dump_text", false) && !std::filesystem::exists(dump))
                 LOG("dumping .text to %ls: %s", dump.c_str(), mem::dump_text(dump.c_str()) ? "ok" : "FAILED");
             if (patched && setting(L"pickups", L"exact_names", true)) pickups::install();
+            if (patched && setting(L"pickups", L"item_looks", true)) pickups::install_looks();
             if (patched && setting(L"grants", L"in_frame", true)) grants::enable();
             if (patched && setting(L"sound", L"enabled", true)) {
                 // [sound] classes: progression | useful (progression + useful, default) | all

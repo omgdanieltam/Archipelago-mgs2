@@ -8,7 +8,9 @@
   The template [`MGS2.yaml`](https://github.com/omgdanieltam/Archipelago-mgs2/releases/latest/download/MGS2.yaml)
   is attached to each release too (see Creating your YAML).
 - **[MGSHDFix](https://github.com/ShizCalev/MGSHDFix/releases)**, installed in the MGS2 folder.
-  It installs the loader that runs the Archipelago plugin.
+  It installs the loader that runs the Archipelago plugin. Use a recent version (tested with
+  5.0.4): with one from before June 2026 the randomizer works, but pickups can't show what they
+  hold.
 
 You don't need Python or anything else: the MGS2 client, the patcher and the Archipelago plugin
 (`MGS2Archipelago.asi`) all come inside `mgs2.apworld` and run from the Archipelago Launcher.
@@ -26,8 +28,8 @@ You don't need Python or anything else: the MGS2 client, the patcher and the Arc
 The plugin shows a small status line in the bottom-left corner of the game (versions, and
 whether the client is connected), and a feed in the top-left: your item finds and the items
 you receive, hints that involve you, goals, releases and collects, `!countdown` and messages
-from the server host. Each pickup shows the name of what it holds while the client is
-connected, and a short sound plays when you receive a progression or useful item from
+from the server host. Each pickup looks like what it holds, and shows its name, while the client
+is connected, and a short sound plays when you receive a progression or useful item from
 another player.
 
 These can be adjusted, but you don't have to: see [Optional: plugin settings](#optional-plugin-settings).
@@ -38,6 +40,12 @@ The game's own files are never changed. `/patch` installs the Archipelago plugin
 (`plugins\MGS2Archipelago.asi`, next to `MGSHDFix.asi`) and builds patched copies of the game's
 stage scripts in the plugin's folder (`plugins\MGS2Archipelago`); the plugin swaps them in as
 each area loads.
+
+It also adds the boxes and labels pickups use to every area: the models go in the plugin's folder
+(made from your own game files), and each area's folder in `eu\stage` gets two small list files,
+`manifest_archipelago.txt` and `bp_assets_archipelago.txt`, next to the game's own. `/unpatch`
+removes all of it. Don't delete the plugin's folder by hand, or those lists would name models that
+are no longer there: use `/unpatch`.
 
 Install MGSHDFix first (see Installing above), and start the game once so MGSHDFix creates its
 settings. `/patch` refuses to run without MGSHDFix: it's what loads the
@@ -118,12 +126,14 @@ Connecting and starting the game can happen in either order.
   each chapter in its own save. Each save only gets its own chapter's items, and the client gives
   them to whichever chapter you're playing.
 - **Pickups show what they hold.** Every item spot in the game is an Archipelago pickup. While
-  the client is connected, each one shows the name of your item it holds, or **AP ITEM: <PLAYER>**
-  for another player's.
+  the client is connected, each one looks like the item it holds: that item's box and label for
+  yours, a floating Archipelago logo for another player's. Picking it up shows your item's name, or
+  **AP ITEM: <PLAYER>**. See the [game info page](en_Metal_Gear_Solid_2_Sons_of_Liberty.md) for the
+  boxes of the cards, Phone and other items MGS2 has no pickup for.
 - **AP ITEM (OFFLINE) means you're disconnected.** A pickup that spawned while the client wasn't
-  connected (or wasn't running) says **AP ITEM (OFFLINE)**. The pickup isn't lost: it's sent as
-  soon as you reconnect. Pickups keep the name they appeared with, so after connecting, go
-  through a door to see their real names.
+  connected (or wasn't running) says **AP ITEM (OFFLINE)** and has the spot's original look. The pickup
+  isn't lost: it's sent as soon as you reconnect. Pickups keep the look and name they appeared
+  with, so after connecting, go through a door to see the real ones.
 - **Your items:** items found in your own world are given to you right away, even while
   disconnected. Items from other players arrive while connected.
 - **Ammo before the gun:** if you receive ammo for a weapon you don't have yet, the client holds on
@@ -180,11 +190,13 @@ countdown=1            ; !countdown
 server=1               ; messages from the server host
 joins=0                ; players joining and leaving
 chat=0                 ; chat
+[pickups]
+item_looks=1           ; pickups look like the item they hold (0: the spot's original look)
 [sound]
 classes=useful         ; which received items play the sound: progression | useful | all
 ```
 
-The client window always shows every message; these only choose what also appears in game.
+The client window always shows every message; `[feed]` only chooses what also appears in game.
 Restart the game after changing them.
 
 ## Switching Rooms
@@ -226,6 +238,10 @@ patched scripts. Keep Archipelago saves in separate save slots from normal playt
 - **"This save is from another seed"** or **"Not an Archipelago save"** (pickups say **INVALID
   AP SEED** or **INVALID AP SAVE**): the loaded save doesn't belong to this seed, so the client
   leaves it alone. Load a save from this seed, or start a new game.
+- **Pickups have the right name but their original look**: MGSHDFix is too old to add the boxes
+  and labels (`/patch` says so). Update MGSHDFix, close the game and run `/patch` again. If `/patch`
+  said it **couldn't add the pickup looks**, the message gives the reason; everything else still
+  works.
 - **The client can't attach to the game**: start the Archipelago Launcher as administrator.
 - **Logs**: the client's log is in Archipelago's `logs` folder (`MGS2Client_<date>.txt`). Include
   it when reporting a problem.

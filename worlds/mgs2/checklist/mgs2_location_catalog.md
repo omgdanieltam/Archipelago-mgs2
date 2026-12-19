@@ -4,7 +4,7 @@
 
 Every check in the randomizer (Normal difficulty), by area in rough story order: item
 spots, character gifts, boss rewards, start kits and the two chapter clears. Tick each one
-as you get it. Item spots keep their usual look in game; picking one up sends the check.
+as you get it. In game each item spot looks like the item it holds; picking it up sends the check.
 
 Tags: **MISSABLE** = only there during part of the story; it only ever holds filler.
 **FIGHT** = also a boss-fight supply: the first pickup is the check, later drops are normal
@@ -20,111 +20,111 @@ to get them (see the game info page).
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | AP Sensor | start kit: sent when a Tanker game starts |
-| ☐ | Cigs | start kit: sent when a Tanker game starts |
-| ☐ | Camera | start kit: sent when a Tanker game starts |
-| ☐ | M9 | start kit: sent when a Tanker game starts |
-| ☐ | Ration (Left side) |  |
-| ☐ | Bandage (Right side lifeboats) |  |
-| ☐ | Bandage (Under left stairs) |  |
-| ☐ | Pentazemin (Right side) |  |
-| ☐ | Chaff Grenade (Right side behind crates) |  |
+| ☐ | Starting Item 4 | start kit: sent when a Tanker game starts |
+| ☐ | Starting Item 3 | start kit: sent when a Tanker game starts |
+| ☐ | Starting Item 2 | start kit: sent when a Tanker game starts |
+| ☐ | Starting Item 1 | start kit: sent when a Tanker game starts |
+| ☐ | Left side |  |
+| ☐ | Right side lifeboats |  |
+| ☐ | Under left stairs |  |
+| ☐ | Right side |  |
+| ☐ | Right side behind crates |  |
 
 ### Navigational Deck (`w00c`) — 5
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Ration (Left side platform) |  |
-| ☐ | Wet Box (Right side platform) |  |
-| ☐ | Thermal Goggles (Crow's Nest) |  |
-| ☐ | Olga (USP) | given by a character in a scene: sends the check (missable after a sequence skip) |
-| ☐ | Olga (Reward) | boss reward: sent with Olga's USP, after the fight |
+| ☐ | Left side platform |  |
+| ☐ | Right side platform |  |
+| ☐ | Crow's Nest |  |
+| ☐ | Olga Reward | given by a character in a scene: sends the check (missable after a sequence skip) |
+| ☐ | Olga Defeated (Reward) | boss reward: sent with Olga's USP, after the fight |
 
 ### Deck A Crew Quarters (`w01a`) — 2
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | M9 Ammo (Locker) |  |
-| ☐ | Ration (Locker) |  |
+| ☐ | Locker 1 |  |
+| ☐ | Locker 2 |  |
 
 ### Deck A Crew Quarters Starboard (`w01b`) — 3
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | M9 Ammo (Under right stairs) |  |
-| ☐ | Ration (Right side alcove) |  |
-| ☐ | USP Ammo (Locker) |  |
+| ☐ | Under right stairs |  |
+| ☐ | Right side alcove |  |
+| ☐ | Locker |  |
 
 ### Deck C Crew Quarters (`w01c`) — 2
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Ration (Crawlspace) |  |
-| ☐ | Chaff Grenade (Locker) |  |
+| ☐ | Crawlspace |  |
+| ☐ | Locker |  |
 
 ### Deck D Crew Quarters (`w01d`) — 6
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | M9 Ammo (Under table) |  |
-| ☐ | Ration (Stove) |  |
-| ☐ | USP Ammo (Under table) |  |
-| ☐ | USP Ammo (Under camera) |  |
-| ☐ | M9 Ammo (Pantry) |  |
-| ☐ | Box (Pantry) | always there (normally only if you don't have the Box 1) |
+| ☐ | Under table 1 |  |
+| ☐ | Stove |  |
+| ☐ | Under table 2 |  |
+| ☐ | Under camera |  |
+| ☐ | Pantry 1 |  |
+| ☐ | Pantry 2 | always there |
 
 ### Deck E Bridge (`w01e`) — 1
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | USP Ammo (Right side) | only once Snake's USP max is set (USP owned) |
+| ☐ | Right side | only once Snake's USP max is set (USP owned) |
 
 ### Deck A Crew Lounge (`w01f`) — 4
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | M9 Ammo (Bar) |  |
-| ☐ | Ration (TV) |  |
-| ☐ | USP Ammo (Stinky ration man) |  |
-| ☐ | Stun Grenade (Engine room access) |  |
+| ☐ | Bar |  |
+| ☐ | TV |  |
+| ☐ | Near stinky ration man |  |
+| ☐ | Engine room access |  |
 
 ### Engine Room (`w02a`) — 7
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | M9 Ammo (Under right stairs) |  |
-| ☐ | Ration (Right side catwalk) |  |
-| ☐ | USP Ammo (Under left stairs) |  |
-| ☐ | Grenade (Left side bottom front) | appears from story 29 |
-| ☐ | USP Ammo (Left side alcove) |  |
-| ☐ | USP Ammo (Small port side room) |  |
-| ☐ | USP Ammo (Raven crates) |  |
+| ☐ | Under right stairs |  |
+| ☐ | Right side catwalk |  |
+| ☐ | Under left stairs |  |
+| ☐ | Left side bottom front | appears from story 29 |
+| ☐ | Left side alcove |  |
+| ☐ | Small port side room |  |
+| ☐ | Raven crates |  |
 
 ### Deck 2 Port (`w03a`) — 3
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Ration (Deadguy side room) |  |
-| ☐ | USP Ammo (Close side room) |  |
-| ☐ | USP Ammo (Middle short hallway) |  |
+| ☐ | Deadguy side room |  |
+| ☐ | Close side room |  |
+| ☐ | Middle short hallway |  |
 
 ### Deck 2 Starboard (`w03b`) — 5
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Guard Rush (Reward) | sent when you get through the guard rush |
-| ☐ | USP Ammo (Entryway) |  |
-| ☐ | USP Ammo (Side rooms pipes) |  |
-| ☐ | Ration (Side room) |  |
-| ☐ | M9 Ammo (Entryway pipes) |  |
+| ☐ | Guard Rush Defeated (Reward) | sent when you get through the guard rush |
+| ☐ | Entryway |  |
+| ☐ | Side rooms pipes |  |
+| ☐ | Side room |  |
+| ☐ | Entryway pipes |  |
 
 ### Hold 1 (`w04a`) — 3
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | M9 Ammo (Left ladder) |  |
-| ☐ | M9 Ammo (Behind hatch) |  |
-| ☐ | Ration (Behind hatch) |  |
+| ☐ | Left ladder |  |
+| ☐ | Behind hatch 1 |  |
+| ☐ | Behind hatch 2 |  |
 
 ### End of the Tanker (`w05b`) — 1
 
@@ -138,391 +138,391 @@ to get them (see the game info page).
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Binoculars | start kit: sent when a Plant game starts |
-| ☐ | AP Sensor | start kit: sent when a Plant game starts |
-| ☐ | Ration (Locker) | also in `w11b` (Sea Dock, return trip (story 0x68)) |
-| ☐ | Ration (Right side alcove) | also in `w11b` (Sea Dock, return trip (story 0x68)) |
-| ☐ | Thermal Goggles (Pool) | always there (normally only if you don't have the Thermal Goggles); also in `w11b` (Sea Dock, return trip (story 0x68)) |
-| ☐ | Ration (appears early in the story, around 0x11) |  |
+| ☐ | Starting Item 2 | start kit: sent when a Plant game starts |
+| ☐ | Starting Item 1 | start kit: sent when a Plant game starts |
+| ☐ | Locker | also in `w11b` (Sea Dock, return trip (story 0x68)) |
+| ☐ | Right side alcove | also in `w11b` (Sea Dock, return trip (story 0x68)) |
+| ☐ | In the pool | always there; also in `w11b` (Sea Dock, return trip (story 0x68)) |
+| ☐ | Left side ration |  |
 
 ### Strut A Roof (`w12a`) — 3
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Bandage (Boxes) | also in `w12c` (Roof, later) |
-| ☐ | Chaff Grenade (Right cage) | also in `w12c` (Roof, later) |
-| ☐ | M9 Ammo (Bottom left) | also in `w12c` (Roof, later) |
+| ☐ | Boxes | also in `w12c` (Roof, later) |
+| ☐ | Right cage | also in `w12c` (Roof, later) |
+| ☐ | Bottom left | also in `w12c` (Roof, later) |
 
 ### Strut A Pump Room (`w12b`) — 7
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | M9 Ammo (Under desk near node) |  |
-| ☐ | M9 Ammo (Top of stairs) |  |
-| ☐ | SOCOM Ammo (Locker) |  |
-| ☐ | Ration (Locker) |  |
-| ☐ | SOCOM Ammo (Under camera) | Card 1 |
-| ☐ | Bandage (Upper left) | Card 1 |
-| ☐ | Box 1 (Lower left) | Card 1 |
+| ☐ | Under desk near node |  |
+| ☐ | Top of stairs |  |
+| ☐ | Locker 1 |  |
+| ☐ | Locker 2 |  |
+| ☐ | Under camera | Card 1 |
+| ☐ | Upper left | Card 1 |
+| ☐ | Lower left | Card 1 |
 
 ### Strut B Transformer Room (`w14a`) — 5
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | M9 Ammo (Catwalk) |  |
-| ☐ | SOCOM Ammo (Node) |  |
-| ☐ | SOCOM Ammo (Locker) |  |
-| ☐ | Ration (Locker) |  |
-| ☐ | Pliskin SOCOM | given by a character in a scene: sends the check (missable after a sequence skip) |
+| ☐ | Catwalk |  |
+| ☐ | Node |  |
+| ☐ | Locker 1 |  |
+| ☐ | Locker 2 |  |
+| ☐ | Pliskin Item Grant | given by a character in a scene: sends the check (missable after a sequence skip) |
 
 ### BC Connecting Bridge (`w15a`) — 1
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Chaff Grenade (Broken bridge) | also in `w15b` (later) |
+| ☐ | Broken bridge | also in `w15b` (later) |
 
 ### Strut C Dining Hall (`w16a`) — 8
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | M9 Ammo (Ladies room) | also in `w16b` (after Stillman) |
-| ☐ | SOCOM Ammo (Mens room) | also in `w16b` (after Stillman) |
-| ☐ | Pentazemin (Ladies room) | also in `w16b` (after Stillman) |
-| ☐ | Ration (Dining room) | also in `w16b` (after Stillman) |
-| ☐ | Sensor B (Pantry room) | appears from story 0x60; always there (normally only if you don't have the Sensor B); also in `w16b` (after Stillman) |
-| ☐ | Stillman Coolant | given by a character in a scene: sends the check (missable after a sequence skip) |
-| ☐ | Stillman Sensor A | given by a character in a scene: sends the check (missable after a sequence skip) |
-| ☐ | Stillman Progressive Card | given by a character in a scene: sends the check (missable after a sequence skip) |
+| ☐ | Ladies room 1 | also in `w16b` (after Stillman) |
+| ☐ | Mens room | also in `w16b` (after Stillman) |
+| ☐ | Ladies room 2 | also in `w16b` (after Stillman) |
+| ☐ | Dining room | also in `w16b` (after Stillman) |
+| ☐ | Pantry room | appears from story 0x60; always there; also in `w16b` (after Stillman) |
+| ☐ | Stillman Item Grant 1 | given by a character in a scene: sends the check (missable after a sequence skip) |
+| ☐ | Stillman Item Grant 2 | given by a character in a scene: sends the check (missable after a sequence skip) |
+| ☐ | Stillman Item Grant 3 | given by a character in a scene: sends the check (missable after a sequence skip) |
 
 ### Strut D Sediment Pool (`w18a`) — 4
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | M9 Ammo (Under stairs) | Card 1 |
-| ☐ | PSG1 Ammo (Rightside door) | Card 1 |
-| ☐ | SOCOM Ammo (Leftside door) | Card 1 |
-| ☐ | Ration (Center alcove) | Card 1 |
+| ☐ | Under stairs | Card 1 |
+| ☐ | Rightside door | Card 1 |
+| ☐ | Leftside door | Card 1 |
+| ☐ | Center alcove | Card 1 |
 
 ### DE Connecting Bridge (`w19a`) — 2
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | SOCOM Ammo (Lower bridge rightside) | Card 1 |
-| ☐ | Stun Grenade (Lower bridge rightside) | Card 1 |
+| ☐ | Lower bridge rightside 1 | Card 1 |
+| ☐ | Lower bridge rightside 2 | Card 1 |
 
 ### Strut E Parcel Room (`w20a`) — 12
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Mine Detector (Outside level 5 doors) | Card 1; always there (normally only if you don't have the Mine Detector) |
-| ☐ | Ration (Bottom floor crawlspace) | Card 1 |
-| ☐ | Box 5 (Unnamed) | spawns on every visit until collected (a 2nd spawn site is a resupply trap) |
-| ☐ | M4 Ammo (Bottomside middle boxes) | Card 1 |
-| ☐ | M9 Ammo (Leftside middle boxes) | Card 1 |
-| ☐ | SOCOM Ammo (Under wire rack by ED bridge) | Card 1 |
-| ☐ | SOCOM Ammo (Under wire rack by node) | Card 1 |
-| ☐ | Stun Grenade (Under conveyer belt) | Card 1 |
-| ☐ | PSG1-T Ammo (Bottom right conveyer) | Card 5; appears from story 0x145 |
-| ☐ | Stinger Ammo (Under topside conveyer belt) | Card 5; appears from story 0x145 |
-| ☐ | Digital Camera (Level 5 door room) | Card 5; always there (normally only if you don't have the Digital Camera) |
-| ☐ | SOCOM Ammo (Perimeter access room) | Card 5 |
+| ☐ | Outside level 5 doors | Card 1; always there |
+| ☐ | Bottom floor crawlspace | Card 1 |
+| ☐ | Unnamed | spawns on every visit until collected (a 2nd spawn site is a resupply trap) |
+| ☐ | Bottomside middle boxes | Card 1 |
+| ☐ | Leftside middle boxes | Card 1 |
+| ☐ | Under wire rack by ED bridge | Card 1 |
+| ☐ | Under wire rack by node | Card 1 |
+| ☐ | Under conveyer belt | Card 1 |
+| ☐ | Bottom right conveyer | Card 5; appears from story 0x145 |
+| ☐ | Under topside conveyer belt | Card 5; appears from story 0x145 |
+| ☐ | Level 5 door room | Card 5; always there |
+| ☐ | Perimeter access room | Card 5; reached after the Vamp sniping at Strut L |
 
-### Strut A Sea Dock, return trip (story 0x68) and Fortune fight (`w11b`) — 3
-
-| | Location | Notes |
-|---|---|---|
-| ☐ | Ration (late) **MISSABLE** **FIGHT** | only story 0x68-0x73 (Sea Dock return + Fortune fight); also a Fortune fight drop: the first pickup is the check; later drops are normal items; also in `w11c` (Sea Dock, Fortune fight) |
-| ☐ | SOCOM Ammo (late 1) **MISSABLE** | only story 0x68-0x73 (Sea Dock return + Fortune fight); also in `w11c` (Sea Dock, Fortune fight) |
-| ☐ | SOCOM Ammo (late 2) **MISSABLE** **FIGHT** | only story 0x68-0x73 (Sea Dock return + Fortune fight); also a Fortune fight drop: the first pickup is the check; later drops are normal items; also in `w11c` (Sea Dock, Fortune fight) |
-
-### Strut A Sea Dock (Fortune fight) (`w11c`) — 1
+### Strut A SeaDock (Bomb Defusal) (`w11b`) — 3
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Fortune (Reward) | boss reward: sent when the Fortune fight ends |
+| ☐ | Left side **MISSABLE** **FIGHT** | only story 0x68-0x73 (Sea Dock return + Fortune fight); also a Fortune fight drop: the first pickup is the check; later drops are normal items; also in `w11c` (Sea Dock, Fortune fight) |
+| ☐ | Right side **MISSABLE** | only story 0x68-0x73 (Sea Dock return + Fortune fight); also in `w11c` (Sea Dock, Fortune fight) |
+| ☐ | Middle **MISSABLE** **FIGHT** | only story 0x68-0x73 (Sea Dock return + Fortune fight); also a Fortune fight drop: the first pickup is the check; later drops are normal items; also in `w11c` (Sea Dock, Fortune fight) |
+
+### Strut A SeaDock (Bomb Defusal), Fortune fight (`w11c`) — 1
+
+| | Location | Notes |
+|---|---|---|
+| ☐ | Fortune Defeated (Reward) | boss reward: sent when the Fortune fight ends |
 
 ### Strut E Heliport (`w20b`) — 7
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Box 3 (Roof bottom left racks) | Card 1; also in `w20c` (later), `w20d` (later) |
-| ☐ | Claymore (Lower level sleeping guard) | Card 1; also in `w20c` (later), `w20d` (later) |
-| ☐ | SOCOM Ammo (Top of stairs) **MISSABLE** | Card 1; only story 0x74-0x76; also in `w20c` (later), `w20d` (later) |
-| ☐ | Stun Grenade (Leftside crates) | Card 1; spawns until collected; also in `w20c` (later), `w20d` (later) |
-| ☐ | B.D.U. | given by a character in a scene: sends the check (missable after a sequence skip) |
-| ☐ | Phone | given by a character in a scene: sends the check (missable after a sequence skip) |
-| ☐ | Progressive Card | given by a character in a scene: sends the check (missable after a sequence skip) |
+| ☐ | Roof bottom left racks | Card 1; also in `w20c` (later), `w20d` (later) |
+| ☐ | Lower level sleeping guard | Card 1; also in `w20c` (later), `w20d` (later) |
+| ☐ | Top of stairs **MISSABLE** | Card 1; only story 0x74-0x76; also in `w20c` (later), `w20d` (later) |
+| ☐ | Leftside crates | Card 1; spawns until collected; also in `w20c` (later), `w20d` (later) |
+| ☐ | Fatman Defeated Item Grant 1 | given by a character in a scene: sends the check (missable after a sequence skip) |
+| ☐ | Fatman Defeated Item Grant 2 | given by a character in a scene: sends the check (missable after a sequence skip) |
+| ☐ | Fatman Defeated Item Grant 3 | given by a character in a scene: sends the check (missable after a sequence skip) |
 
 ### Strut E Heliport (Fatman fight) (`w20c`) — 1
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Fatman (Reward) | boss reward: sent when Fatman is beaten |
+| ☐ | Fatman Defeated (Reward) | boss reward: sent when Fatman is beaten |
 
 ### EF Connecting Bridge (`w21a`) — 1
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | AKS-74u Ammo (Near shell 1 core) | Card 1; also in `w21b` (later) |
+| ☐ | Near shell 1 core | Card 1; also in `w21b` (later) |
 
 ### EF Connecting Bridge (Return) (`w21b`) — 1
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Chaff Grenade (Near strut F) | Card 5 |
+| ☐ | Near strut F | Card 5 |
 
 ### Strut F Warehouse (`w22a`) — 48
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | SOCOM Ammo (Outside PSG1 room) |  |
-| ☐ | Ration (Outside M9 room) |  |
-| ☐ | Book (Bottom floor middle crates) |  |
-| ☐ | Stun Grenade (Outside AK room) |  |
-| ☐ | M9 Ammo (Bottom floor parkour boxes) |  |
-| ☐ | SOCOM Ammo (Bottom floor right crates) |  |
-| ☐ | Chaff Grenade (Outside node room) |  |
-| ☐ | M9 Ammo (M9 room 1) |  |
-| ☐ | M9 Ammo (M9 room 2) |  |
-| ☐ | M9 Ammo (M9 room 3) |  |
-| ☐ | SOCOM Ammo (Room across node 1) | Card 1 |
-| ☐ | Mine Detector (Room across node) | Card 1; always there (normally only if you don't have the Mine Detector) |
-| ☐ | SOCOM Suppressor (Room across node) | Card 1; always there (normally only if you don't have the SOCOM Suppressor); SOCOM Suppressor or SOCOM Ammo model: one check, there from the start |
-| ☐ | Box 2 (Room with node) | Card 1 |
-| ☐ | Pentazemin (Locker near node) | Card 1 |
-| ☐ | Ration (Locker near node) | Card 1 |
-| ☐ | M9 Ammo (Room across node) | Card 1 |
-| ☐ | Book (Locker near node) | Card 1 |
-| ☐ | AKS-74u Ammo (AK room 2) | Card 2 |
-| ☐ | AKS-74u Ammo (AK room 3) | Card 2 |
-| ☐ | AKS-74u Ammo (AK room 4-2) | Card 2 |
-| ☐ | AKS-74u (AK room) | Card 2 |
-| ☐ | SOCOM Ammo (AK room) | Card 2 |
-| ☐ | M4 Ammo (AK room) | Card 2 |
-| ☐ | C4 (C4 room 1) | Card 2 |
-| ☐ | C4 (C4 room 2) | Card 2 |
-| ☐ | C4 (C4 room 3) | Card 2 |
-| ☐ | Claymore (C4 room 4) | Card 2 |
-| ☐ | Claymore (C4 room 5) | Card 2; appears from story 0xB4 |
-| ☐ | M4 Ammo (M4 room 1) | Card 2 |
-| ☐ | M4 Ammo (M4 room 2) | Card 2 |
-| ☐ | M4 (M4 room) | Card 2 |
-| ☐ | PSG1 Ammo (M4 room) | Card 2 |
-| ☐ | M4 Ammo (M4 room 5) | Card 3; appears from story 0xB4 |
-| ☐ | M4 Ammo (M4 room 6) | Card 3; appears from story 0xB4 |
-| ☐ | PSG1-T Ammo (RGB room) | Card 3 |
-| ☐ | RGB6 Ammo (RGB room 2) | Card 3 |
-| ☐ | RGB6 Ammo (RGB room 3) | Card 3 |
-| ☐ | RGB6 (RGB room) | Card 3 |
-| ☐ | PSG1 Ammo (PSG1 room 1) | Card 3 |
-| ☐ | PSG1 Ammo (PSG1 room 2) | Card 3 |
-| ☐ | PSG1 (PSG1 room) | Card 3 |
-| ☐ | PSG1-T (PSG1 room) | Card 3 |
-| ☐ | Grenade (Grenade room 1) | Card 3 |
-| ☐ | Grenade (Grenade room 2) | Card 3 |
-| ☐ | Grenade (Grenade room 3) | Card 3 |
-| ☐ | PSG1-T Ammo (Grenade room) | Card 3 |
-| ☐ | SOCOM Ammo (Grenade room) | Card 3 |
+| ☐ | Outside PSG1 room |  |
+| ☐ | Outside M9 room |  |
+| ☐ | Bottom floor middle crates |  |
+| ☐ | Outside AK room |  |
+| ☐ | Bottom floor parkour boxes |  |
+| ☐ | Bottom floor right crates |  |
+| ☐ | Outside node room |  |
+| ☐ | M9 room 1 |  |
+| ☐ | M9 room 2 |  |
+| ☐ | M9 room 3 |  |
+| ☐ | Room across node 1 | Card 1 |
+| ☐ | Room across node 3 | Card 1; always there |
+| ☐ | Room across node 2 | Card 1; always there; one check, there from the start |
+| ☐ | Room with node | Card 1 |
+| ☐ | Locker near node 1 | Card 1 |
+| ☐ | Locker near node 2 | Card 1 |
+| ☐ | Room across node 4 | Card 1 |
+| ☐ | Locker near node 3 | Card 1 |
+| ☐ | AK room 2 | Card 2 |
+| ☐ | AK room 3 | Card 2 |
+| ☐ | AK room 4 | Card 2 |
+| ☐ | AK room 1 | Card 2 |
+| ☐ | AK room 5 | Card 2 |
+| ☐ | AK room 6 | Card 2 |
+| ☐ | C4 room 1 | Card 2 |
+| ☐ | C4 room 2 | Card 2 |
+| ☐ | C4 room 3 | Card 2 |
+| ☐ | C4 room 4 | Card 2 |
+| ☐ | C4 room 5 | Card 2; appears from story 0xB4 |
+| ☐ | M4 room 1 | Card 2 |
+| ☐ | M4 room 2 | Card 2 |
+| ☐ | M4 room 3 | Card 2 |
+| ☐ | M4 room 4 | Card 2 |
+| ☐ | M4 room 5 | Card 3; appears from story 0xB4 |
+| ☐ | M4 room 6 | Card 3; appears from story 0xB4 |
+| ☐ | RGB room 1 | Card 3 |
+| ☐ | RGB room 2 | Card 3 |
+| ☐ | RGB room 3 | Card 3 |
+| ☐ | RGB room 4 | Card 3 |
+| ☐ | PSG1 room 1 | Card 3 |
+| ☐ | PSG1 room 2 | Card 3 |
+| ☐ | PSG1 room 3 | Card 3 |
+| ☐ | PSG1 room 4 | Card 3 |
+| ☐ | Grenade room 1 | Card 3 |
+| ☐ | Grenade room 2 | Card 3 |
+| ☐ | Grenade room 3 | Card 3 |
+| ☐ | Grenade room 4 | Card 3 |
+| ☐ | Grenade room 5 | Card 3 |
 
 ### FA Connecting Bridge (`w23a`) — 1
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Chaff Grenade (Bottom bridge) | also in `w23b` (later) |
+| ☐ | Bottom bridge | also in `w23b` (later) |
 
 ### Shell 1 Core (`w24a`) — 10
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Book (Locker room) | Card 2 |
-| ☐ | C4 (Locker room) | Card 2 |
-| ☐ | Chaff Grenade (Locker room) | Card 2 |
-| ☐ | Claymore (Locker room) | Card 2 |
-| ☐ | M4 Ammo (Locker room) | Card 2 |
-| ☐ | M9 Ammo (Locker room) | Card 2 |
-| ☐ | SOCOM Ammo (Broken door) | Card 2 |
-| ☐ | SOCOM Ammo (Locker room) | Card 2; always there (normally only if you don't have the SOCOM Suppressor) |
-| ☐ | M9 Ammo (Front door) **MISSABLE** | Card 2; only story 0xB4-0x146 |
-| ☐ | SOCOM Ammo (Front door) **MISSABLE** | Card 2; only story 0xB4-0x146 |
+| ☐ | Locker room 1 | Card 2 |
+| ☐ | Locker room 2 | Card 2 |
+| ☐ | Locker room 3 | Card 2 |
+| ☐ | Locker room 4 | Card 2 |
+| ☐ | Locker room 5 | Card 2 |
+| ☐ | Locker room 6 | Card 2 |
+| ☐ | Broken door | Card 2 |
+| ☐ | Locker room 7 | Card 2; always there |
+| ☐ | Front door 1 **MISSABLE** | Card 2; only story 0xB4-0x146 |
+| ☐ | Front door 2 **MISSABLE** | Card 2; only story 0xB4-0x146 |
 
 ### Shell 1 Core B1 (`w24b`) — 6
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | M4 Ammo (Hallway) | Card 2 |
-| ☐ | SOCOM Ammo (Lounge locker) | Card 2 |
-| ☐ | Stun Grenade (Lounge locker) | Card 2 |
-| ☐ | Ration (Node locker) | Card 2 |
-| ☐ | Progressive Card | given by a character in a scene: sends the check (missable after a sequence skip) |
-| ☐ | Ames (Reward) | event reward: sent with Ames's keycard, after his scenes |
+| ☐ | Hallway | Card 2 |
+| ☐ | Lounge locker 1 | Card 2 |
+| ☐ | Lounge locker 2 | Card 2 |
+| ☐ | Node locker | Card 2 |
+| ☐ | Ames Item Grant | given by a character in a scene: sends the check (missable after a sequence skip) |
+| ☐ | Ames Found (Reward) | event reward: sent with Ames's keycard, after his scenes |
 
 ### Shell 1 Core Hostage Room (`w24c`) — 3
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Bandage (Bottom left) | Card 2 |
-| ☐ | Ration (Bottom right) | Card 2 |
-| ☐ | Thermal Goggles (Podium) | Card 2; always there (normally only if you don't have the Thermal Goggles) |
+| ☐ | Bottom left | Card 2 |
+| ☐ | Bottom right | Card 2 |
+| ☐ | Podium | Card 2; always there |
 
 ### Shell 1 Core B2 (`w24d`) — 8
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | AKS-74u Ammo (Node) | Card 2 |
-| ☐ | Bandage (Under desk) | Card 2 |
-| ☐ | Box 4 (Node) | Card 2 |
-| ☐ | D. Mic (Parrot) | Card 2; always there (normally only if you don't have the Directional Microphone) |
-| ☐ | M4 Ammo (Locker) | Card 2 |
-| ☐ | M9 Ammo (Locker) | Card 2 |
-| ☐ | SOCOM Ammo (Locker) | Card 2 |
-| ☐ | Ration (Right alcove) | Card 2 |
+| ☐ | Near node 1 | Card 2 |
+| ☐ | Under desk | Card 2 |
+| ☐ | Near node 2 | Card 2 |
+| ☐ | Near parrot | Card 2; always there |
+| ☐ | Locker 1 | Card 2 |
+| ☐ | Locker 2 | Card 2 |
+| ☐ | Locker 3 | Card 2 |
+| ☐ | Right alcove | Card 2 |
 
 ### Shell 1-2 Connecting Bridge (Harrier fight) (`w25a`) — 2
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Stinger (start of the fight) | always there (normally only if you don't have a Stinger) |
-| ☐ | Harrier (Reward) | boss reward: sent when the Harrier goes down |
+| ☐ | Start of fight drop | always there |
+| ☐ | Harrier Defeated (Reward) | boss reward: sent when the Harrier goes down |
 
 ### Shell 1-2 Connecting Bridge (`w25b`) — 5
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | AKS-74u Suppressor (Behind fire) | Card 3; shows AKS-74u Ammo instead if you hold the AK Suppressor: same check |
-| ☐ | PSG1 Ammo (Front fire) | Card 3 |
-| ☐ | PSG1-T Ammo (Front fire) | Card 3; PSG1-T Ammo if you hold the PSG1-T, else PSG1 Ammo: one check, always there |
-| ☐ | Ration (Pipe) | Card 3 |
-| ☐ | Ration (Broken stairs) | Card 3 |
+| ☐ | Behind fire | Card 3; one check, always there |
+| ☐ | Front fire 1 | Card 3 |
+| ☐ | Front fire 2 | Card 3; one check, always there |
+| ☐ | Pipe | Card 3 |
+| ☐ | Broken stairs | Card 3 |
 
-### Strut L Perimeter (`w25c`) — 5
-
-| | Location | Notes |
-|---|---|---|
-| ☐ | AKS-74u Ammo (Lower catwalk) | Card 3 |
-| ☐ | Chaff Grenade (Connecting bridge) | Card 3 |
-| ☐ | PSG1 Ammo (Connecting bridge) | Card 3 |
-| ☐ | SOCOM Ammo (Connecting bridge) | Card 3 |
-| ☐ | Ration (Lower catwalk) | Card 3 |
-
-### KL Connecting Bridge (`w25d`) — 6
+### KL Connecting Bridge (`w25c`) — 5
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Chaff Grenade (Shell entrance) | Card 4 |
-| ☐ | M4 Ammo (Lower catwalk) | Card 4 |
-| ☐ | PSG1 Ammo (Shell entrance) | Card 4 |
-| ☐ | SOCOM Ammo (Lower catwalk) | Card 4 |
-| ☐ | Ration (Shell entrance) | Card 4 |
-| ☐ | Progressive Card | given by a character in a scene: sends the check (missable after a sequence skip) |
+| ☐ | Lower catwalk 1 | Card 3 |
+| ☐ | Connecting bridge 1 | Card 3 |
+| ☐ | Connecting bridge 2 | Card 3 |
+| ☐ | Connecting bridge 3 | Card 3 |
+| ☐ | Lower catwalk 2 | Card 3 |
+
+### KL Connecting Bridge with Emma (`w25d`) — 6
+
+| | Location | Notes |
+|---|---|---|
+| ☐ | Shell entrance 1 | Card 4 |
+| ☐ | Lower catwalk 1 | Card 4 |
+| ☐ | Shell entrance 2 | Card 4 |
+| ☐ | Lower catwalk 2 | Card 4 |
+| ☐ | Shell entrance 3 | Card 4 |
+| ☐ | KL Card Scene | given by a character in a scene: sends the check (missable after a sequence skip) |
 
 ### Shell 2 Core (`w31a`) — 16
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Chaff Grenade (Strut H door) | Card 3 |
-| ☐ | M4 Ammo (Rightside alcove) | Card 3 |
-| ☐ | M4 Ammo (Break room) | Card 3 |
-| ☐ | M4 Ammo (Strut H door) | Card 3 |
-| ☐ | M9 Ammo (Leftside stairs) | Card 3 |
-| ☐ | Nikita Ammo (Camera room) **FIGHT** | Card 3; also a Nikita Ammo resupply spot: the first pickup is the check; later drops are normal items |
-| ☐ | Nikita Ammo (Rightside stairs) **FIGHT** | Card 3; also a Nikita Ammo resupply spot: the first pickup is the check; later drops are normal items |
-| ☐ | RGB6 Ammo (Rightside alcove) | Card 3 |
-| ☐ | SOCOM Ammo (Climbable boxes) | Card 3 |
-| ☐ | Ration (Leftside landing) | Card 3 |
-| ☐ | Book (Vents) | Card 3 |
-| ☐ | Stinger Ammo (Vents) | Card 3 |
-| ☐ | SOCOM Ammo (Electrical room) | Card 3 |
-| ☐ | M.O. Disc | given by a character in a scene: sends the check (missable after a sequence skip) |
-| ☐ | Progressive Card | given by a character in a scene: sends the check (missable after a sequence skip) |
-| ☐ | President (Reward) | event reward: sent with the M.O. Disc, at the end of the meeting |
+| ☐ | Strut H door 1 | Card 3 |
+| ☐ | Rightside alcove 1 | Card 3 |
+| ☐ | Break room | Card 3 |
+| ☐ | Strut H door 2 | Card 3 |
+| ☐ | Leftside stairs | Card 3 |
+| ☐ | Camera room **FIGHT** | Card 3; also a Nikita Ammo resupply spot: the first pickup is the check; later drops are normal items |
+| ☐ | Rightside stairs **FIGHT** | Card 3; also a Nikita Ammo resupply spot: the first pickup is the check; later drops are normal items |
+| ☐ | Rightside alcove 2 | Card 3 |
+| ☐ | Climbable boxes | Card 3 |
+| ☐ | Leftside landing | Card 3 |
+| ☐ | Vents 2 | Card 3 |
+| ☐ | Vents 1 | Card 3 |
+| ☐ | Electrical room | Card 3 |
+| ☐ | President Item Grant 1 | given by a character in a scene: sends the check (missable after a sequence skip) |
+| ☐ | President Item Grant 2 | given by a character in a scene: sends the check (missable after a sequence skip) |
+| ☐ | President Found (Reward) | event reward: sent with the M.O. Disc, at the end of the meeting |
 
 ### Shell 2 Filtration Chamber 1 (`w31b`) — 8
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | M4 Ammo (Middle hallway alcove) | Card 3 |
-| ☐ | NVG (Deadend middle hallway) | Card 3; always there (normally only if you don't have the N.V.G.) |
-| ☐ | Nikita (Nikita spawn) | Card 3 |
-| ☐ | PSG1-T Ammo (Collapsed room) | Card 3 |
-| ☐ | RGB6 Ammo (Air pocket) | Card 3 |
-| ☐ | Stinger Ammo (Collapsed room) | Card 3 |
-| ☐ | Ration (Air pocket) | Card 3 |
-| ☐ | M4 Ammo (Elevator) | Card 3; appears from story 0x119 |
+| ☐ | Middle hallway alcove | Card 3 |
+| ☐ | Deadend middle hallway | Card 3; always there |
+| ☐ | Nikita spawn | Card 3 |
+| ☐ | Collapsed room 1 | Card 3 |
+| ☐ | Air pocket 1 | Card 3 |
+| ☐ | Collapsed room 2 | Card 3 |
+| ☐ | Air pocket 2 | Card 3 |
+| ☐ | Near elevator | Card 3; appears from story 0x119 |
 
 ### Shell 2 Filtration Chamber 2 (`w31c`) — 10
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | AKS-74u Ammo (Side room) | Card 4 |
-| ☐ | Body Armor (Locker) | Card 4; always there (normally only if you don't have the Body Armor) |
-| ☐ | Book (Locker) | Card 4 |
-| ☐ | C4 (Locker 1) | Card 4 |
-| ☐ | C4 (Locker 2) | Card 4; in a locker |
-| ☐ | PSG1-T Ammo (Side room) | Card 4 |
-| ☐ | Pentazemin (Node stairs) | Card 4 |
-| ☐ | Ration (Outside purification chamber) | Card 4 |
-| ☐ | Thermal Goggles (Locker) | Card 4; always there (normally only if you don't have the Thermal Goggles) |
-| ☐ | Vamp (Reward) | boss reward: sent when the first Vamp fight ends |
+| ☐ | Side room 1 | Card 4 |
+| ☐ | Hallway | Card 4; always there |
+| ☐ | Locker 2 | Card 4 |
+| ☐ | Locker 3 | Card 4 |
+| ☐ | Locker 1 | Card 4; in a locker |
+| ☐ | Side room 2 | Card 4 |
+| ☐ | Node stairs | Card 4 |
+| ☐ | Outside purification chamber | Card 4 |
+| ☐ | Locker 4 | Card 4; always there |
+| ☐ | Vamp Defeated (Reward) | boss reward: sent when the first Vamp fight ends |
 
 ### Shell 2 Core with Emma (`w31d`) — 10
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | AKS-74u Ammo (Rightside alcove) | Card 4 |
-| ☐ | AKS-74u Ammo (Electrical room) | Card 4 |
-| ☐ | M9 Ammo (Electrical room) | Card 4 |
-| ☐ | PSG1 Ammo (Electrical room) | Card 4 |
-| ☐ | PSG1-T Ammo (Vents) | Card 4 |
-| ☐ | RGB6 Ammo (Vents) | Card 4 |
-| ☐ | SOCOM Ammo (Leftside alcove) | Card 4 |
-| ☐ | SOCOM Ammo (Strut H door) | Card 4 |
-| ☐ | Pentazemin (Leftside landing) | Card 4 |
-| ☐ | Ration (Electrical room) | Card 4 |
-
-### Strut L Sniping (`w32a`) — 1
-
-| | Location | Notes |
-|---|---|---|
-| ☐ | Vamp (Reward) | boss reward: sent when you shoot Vamp down at Strut L |
+| ☐ | Rightside alcove | Card 4 |
+| ☐ | Electrical room 1 | Card 4 |
+| ☐ | Electrical room 2 | Card 4 |
+| ☐ | Electrical room 3 | Card 4 |
+| ☐ | Vents 1 | Card 4 |
+| ☐ | Vents 2 | Card 4 |
+| ☐ | Leftside alcove | Card 4 |
+| ☐ | Strut H door | Card 4 |
+| ☐ | Leftside landing | Card 4 |
+| ☐ | Electrical room 4 | Card 4 |
 
 ### Sewage Treatment (`w28a`) — 1
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | SOCOM Ammo (Sewage treatment) | Card 5 |
+| ☐ | Right side | Card 5 |
+
+### Strut L Sniping (`w32a`) — 1
+
+| | Location | Notes |
+|---|---|---|
+| ☐ | Vamp Defeated (Reward) | boss reward: sent when you shoot Vamp down at Strut L |
 
 ### Arsenal Stomach (`w41a`) — 2
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Ration (Torture room) | Card 5 |
-| ☐ | Cold Medicine (near the torture room) |  |
+| ☐ | Torture room 1 | Card 5 |
+| ☐ | Torture room 2 |  |
 
 ### Arsenal Jejunum (`w42a`) — 3
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Box (Left catwalk) | Card 5; it's Box 5 |
-| ☐ | Cold Medicine (Back left main area) | Card 5 |
-| ☐ | Ration (Rightside main area) | Card 5 |
+| ☐ | Left catwalk | Card 5 |
+| ☐ | Back left main area | Card 5 |
+| ☐ | Rightside main area | Card 5 |
 
 ### Arsenal Ascending Colon (`w43a`) — 1
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Ration (Back of hallway) | Card 5; only spawns on some visits to the area |
+| ☐ | Back of hallway | Card 5; only spawns on some visits to the area |
 
 ### Arsenal Sigmoid Colon (`w45a`) — 1
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | Ration (Entry room) | Card 5 |
+| ☐ | Entry room | Card 5 |
 
 ### Arsenal Gear (`w46a`) — 1
 
 | | Location | Notes |
 |---|---|---|
-| ☐ | RAY Fight (Reward) | boss reward: sent when the last RAY is down |
+| ☐ | RAY Fight Defeated (Reward) | boss reward: sent when the last RAY is down |
 
 ### Federal Hall (`w61a`) — 1
 

@@ -39,6 +39,14 @@ std::vector<std::string> new_messages();
 // session. Game thread.
 const char* pickup_name(std::uint16_t flag);
 
+// The look of the item a marker pickup holds, by its location flag: the hashes of its box,
+// shadow and label models (worlds/mgs2/client/looks.py). False if the client hasn't given
+// one. Game thread.
+struct Look {
+    std::uint32_t box = 0, shadow = 0, label = 0;
+};
+bool pickup_look(std::uint16_t flag, Look& out);
+
 // Spots the connected seed has already checked: (location flag, chapter) pairs, and the
 // seed's fingerprint. False if none could be read (no link, or torn by a client write).
 bool checked_spots(std::uint32_t& fingerprint, std::vector<std::pair<std::uint16_t, std::uint8_t>>& out);

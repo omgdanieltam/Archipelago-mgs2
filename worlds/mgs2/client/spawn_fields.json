@@ -2,7 +2,7 @@
  {
   "stage": "w00a",
   "spawn": "NearbyLeftsideBodyDump",
-  "ap_name": "Aft Deck - Ration (Left side)",
+  "ap_name": "Aft Deck - Left side",
   "vanilla_item": "Ration",
   "spawn_id": 11013742,
   "x": -18500,
@@ -50,7 +50,7 @@
  {
   "stage": "w00a",
   "spawn": "RightsideLifeboats",
-  "ap_name": "Aft Deck - Bandage (Right side lifeboats)",
+  "ap_name": "Aft Deck - Right side lifeboats",
   "vanilla_item": "Bandage",
   "spawn_id": 2530894,
   "x": 16000,
@@ -72,7 +72,7 @@
  {
   "stage": "w00a",
   "spawn": "UnderLeftsideStairs",
-  "ap_name": "Aft Deck - Bandage (Under left stairs)",
+  "ap_name": "Aft Deck - Under left stairs",
   "vanilla_item": "Bandage",
   "spawn_id": 2530895,
   "x": -7750,
@@ -94,7 +94,7 @@
  {
   "stage": "w00a",
   "spawn": "NearbyRightsideBodyDump",
-  "ap_name": "Aft Deck - Pentazemin (Right side)",
+  "ap_name": "Aft Deck - Right side",
   "vanilla_item": "Pentazemin",
   "spawn_id": 11387613,
   "x": 18500,
@@ -116,7 +116,7 @@
  {
   "stage": "w00a",
   "spawn": "RightsideBehindCrates",
-  "ap_name": "Aft Deck - Chaff Grenade (Right side behind crates)",
+  "ap_name": "Aft Deck - Right side behind crates",
   "vanilla_item": "Chaff",
   "spawn_id": 9126569,
   "x": 10000,
@@ -162,7 +162,7 @@
  {
   "stage": "w01a",
   "spawn": "Locker1",
-  "ap_name": "Deck A Crew Quarters - M9 Ammo (Locker)",
+  "ap_name": "Deck A Crew Quarters - Locker 1",
   "vanilla_item": "M9Ammo",
   "spawn_id": 2391673,
   "x": 4500,
@@ -184,7 +184,7 @@
  {
   "stage": "w01a",
   "spawn": "Locker2",
-  "ap_name": "Deck A Crew Quarters - Ration (Locker)",
+  "ap_name": "Deck A Crew Quarters - Locker 2",
   "vanilla_item": "Ration",
   "spawn_id": 5728766,
   "x": -4520,
@@ -206,7 +206,7 @@
  {
   "stage": "w01b",
   "spawn": "UnderRightsideStairs",
-  "ap_name": "Deck A Crew Quarters Starboard - M9 Ammo (Under right stairs)",
+  "ap_name": "Deck A Crew Quarters Starboard - Under right stairs",
   "vanilla_item": "M9Ammo",
   "spawn_id": 10163264,
   "x": 11000,
@@ -228,7 +228,7 @@
  {
   "stage": "w01b",
   "spawn": "RightsideAlcove",
-  "ap_name": "Deck A Crew Quarters Starboard - Ration (Right side alcove)",
+  "ap_name": "Deck A Crew Quarters Starboard - Right side alcove",
   "vanilla_item": "Ration",
   "spawn_id": 22505982,
   "x": 3500,
@@ -250,7 +250,7 @@
  {
   "stage": "w01b",
   "spawn": "Locker",
-  "ap_name": "Deck A Crew Quarters Starboard - USP Ammo (Locker)",
+  "ap_name": "Deck A Crew Quarters Starboard - Locker",
   "vanilla_item": "UspAmmo",
   "spawn_id": 47284124,
   "x": 1000,
@@ -272,7 +272,7 @@
  {
   "stage": "w01c",
   "spawn": "Crawlspace",
-  "ap_name": "Deck C Crew Quarters - Ration (Crawlspace)",
+  "ap_name": "Deck C Crew Quarters - Crawlspace",
   "vanilla_item": "Ration",
   "spawn_id": 5728766,
   "x": 9500,
@@ -296,7 +296,7 @@
  {
   "stage": "w01c",
   "spawn": "Locker",
-  "ap_name": "Deck C Crew Quarters - Chaff Grenade (Locker)",
+  "ap_name": "Deck C Crew Quarters - Locker",
   "vanilla_item": "Chaff",
   "spawn_id": 6693579,
   "x": -1500,
@@ -318,7 +318,7 @@
  {
   "stage": "w01d",
   "spawn": "UnderTable1",
-  "ap_name": "Deck D Crew Quarters - M9 Ammo (Under table)",
+  "ap_name": "Deck D Crew Quarters - Under table 1",
   "vanilla_item": "M9Ammo",
   "spawn_id": 12072265,
   "x": -4750,
@@ -340,7 +340,7 @@
  {
   "stage": "w01d",
   "spawn": "Stove",
-  "ap_name": "Deck D Crew Quarters - Ration (Stove)",
+  "ap_name": "Deck D Crew Quarters - Stove",
   "vanilla_item": "Ration",
   "spawn_id": 11013742,
   "x": -10000,
@@ -364,7 +364,7 @@
  {
   "stage": "w01d",
   "spawn": "UnderTable2",
-  "ap_name": "Deck D Crew Quarters - USP Ammo (Under table)",
+  "ap_name": "Deck D Crew Quarters - Under table 2",
   "vanilla_item": "UspAmmo",
   "spawn_id": 7715315,
   "x": -9250,
@@ -386,7 +386,7 @@
  {
   "stage": "w01d",
   "spawn": "NextToCamera",
-  "ap_name": "Deck D Crew Quarters - USP Ammo (Under camera)",
+  "ap_name": "Deck D Crew Quarters - Under camera",
   "vanilla_item": "UspAmmo",
   "spawn_id": 7715316,
   "x": -2500,
@@ -408,7 +408,7 @@
  {
   "stage": "w01d",
   "spawn": "Pantry1",
-  "ap_name": "Deck D Crew Quarters - M9 Ammo (Pantry)",
+  "ap_name": "Deck D Crew Quarters - Pantry 1",
   "vanilla_item": "M9Ammo",
   "spawn_id": 12072266,
   "x": 7700,
@@ -430,7 +430,7 @@
  {
   "stage": "w01d",
   "spawn": "Pantry2",
-  "ap_name": "Deck D Crew Quarters - Box (Pantry)",
+  "ap_name": "Deck D Crew Quarters - Pantry 2",
   "vanilla_item": "Box1",
   "spawn_id": 11466484,
   "x": 10000,
@@ -478,7 +478,7 @@
  {
   "stage": "w01e",
   "spawn": "NearRightDoor",
-  "ap_name": "Deck E Bridge - USP Ammo (Right side)",
+  "ap_name": "Deck E Bridge - Right side",
   "vanilla_item": "UspAmmo",
   "spawn_id": 13729692,
   "x": 4817,
@@ -502,7 +502,7 @@
  {
   "stage": "w01f",
   "spawn": "Bar",
-  "ap_name": "Deck A Crew Lounge - M9 Ammo (Bar)",
+  "ap_name": "Deck A Crew Lounge - Bar",
   "vanilla_item": "M9Ammo",
   "spawn_id": 10163264,
   "x": 9000,
@@ -524,7 +524,7 @@
  {
   "stage": "w01f",
   "spawn": "TV",
-  "ap_name": "Deck A Crew Lounge - Ration (TV)",
+  "ap_name": "Deck A Crew Lounge - TV",
   "vanilla_item": "Ration",
   "spawn_id": 5728766,
   "x": -8600,
@@ -548,7 +548,7 @@
  {
   "stage": "w01f",
   "spawn": "StinkyRationMan",
-  "ap_name": "Deck A Crew Lounge - USP Ammo (Stinky ration man)",
+  "ap_name": "Deck A Crew Lounge - Near stinky ration man",
   "vanilla_item": "UspAmmo",
   "spawn_id": 13729692,
   "x": -12500,
@@ -570,7 +570,7 @@
  {
   "stage": "w00c",
   "spawn": "NearLeftsidePlatform",
-  "ap_name": "Navigational Deck - Ration (Left side platform)",
+  "ap_name": "Navigational Deck - Left side platform",
   "vanilla_item": "Ration",
   "spawn_id": 11013742,
   "x": -11500,
@@ -592,7 +592,7 @@
  {
   "stage": "w00c",
   "spawn": "RightsidePlatform",
-  "ap_name": "Navigational Deck - Wet Box (Right side platform)",
+  "ap_name": "Navigational Deck - Right side platform",
   "vanilla_item": "WetBox",
   "spawn_id": 1163626,
   "x": 18000,
@@ -614,7 +614,7 @@
  {
   "stage": "w00c",
   "spawn": "CrowsNest1",
-  "ap_name": "Navigational Deck - Thermal Goggles (Crow's Nest)",
+  "ap_name": "Navigational Deck - Crow's Nest",
   "vanilla_item": "Thermals",
   "spawn_id": 3393341,
   "x": 750,
@@ -660,7 +660,7 @@
  {
   "stage": "w01f",
   "spawn": "EngineRoomAccess",
-  "ap_name": "Deck A Crew Lounge - Stun Grenade (Engine room access)",
+  "ap_name": "Deck A Crew Lounge - Engine room access",
   "vanilla_item": "Stun",
   "spawn_id": 15045352,
   "x": 12500,
@@ -684,7 +684,7 @@
  {
   "stage": "w02a",
   "spawn": "UnderRightsideStairs",
-  "ap_name": "Engine Room - M9 Ammo (Under right stairs)",
+  "ap_name": "Engine Room - Under right stairs",
   "vanilla_item": "M9Ammo",
   "spawn_id": 16382370,
   "x": 7000,
@@ -706,7 +706,7 @@
  {
   "stage": "w02a",
   "spawn": "RightsideConnectingCatwalk",
-  "ap_name": "Engine Room - Ration (Right side catwalk)",
+  "ap_name": "Engine Room - Right side catwalk",
   "vanilla_item": "Ration",
   "spawn_id": 11013742,
   "x": 2250,
@@ -728,7 +728,7 @@
  {
   "stage": "w02a",
   "spawn": "UnderLeftsideStairs",
-  "ap_name": "Engine Room - USP Ammo (Under left stairs)",
+  "ap_name": "Engine Room - Under left stairs",
   "vanilla_item": "UspAmmo",
   "spawn_id": 10419002,
   "x": -5500,
@@ -750,7 +750,7 @@
  {
   "stage": "w02a",
   "spawn": "LeftsideBottomFront",
-  "ap_name": "Engine Room - Grenade (Left side bottom front)",
+  "ap_name": "Engine Room - Left side bottom front",
   "vanilla_item": "Grenade",
   "spawn_id": 10971892,
   "x": -12000,
@@ -774,7 +774,7 @@
  {
   "stage": "w02a",
   "spawn": "LeftsideAlcove",
-  "ap_name": "Engine Room - USP Ammo (Left side alcove)",
+  "ap_name": "Engine Room - Left side alcove",
   "vanilla_item": "UspAmmo",
   "spawn_id": 10419003,
   "x": -6500,
@@ -796,7 +796,7 @@
  {
   "stage": "w02a",
   "spawn": "SmallPortSideRoom",
-  "ap_name": "Engine Room - USP Ammo (Small port side room)",
+  "ap_name": "Engine Room - Small port side room",
   "vanilla_item": "UspAmmo",
   "spawn_id": 10419004,
   "x": -16000,
@@ -818,7 +818,7 @@
  {
   "stage": "w02a",
   "spawn": "RavenCrates",
-  "ap_name": "Engine Room - USP Ammo (Raven crates)",
+  "ap_name": "Engine Room - Raven crates",
   "vanilla_item": "UspAmmo",
   "spawn_id": 10419005,
   "x": 16224,
@@ -840,7 +840,7 @@
  {
   "stage": "w03a",
   "spawn": "DeadguySideRoom",
-  "ap_name": "Deck 2 Port - Ration (Deadguy side room)",
+  "ap_name": "Deck 2 Port - Deadguy side room",
   "vanilla_item": "Ration",
   "spawn_id": 11013742,
   "x": -12250,
@@ -862,7 +862,7 @@
  {
   "stage": "w03a",
   "spawn": "CloseSideRoom",
-  "ap_name": "Deck 2 Port - USP Ammo (Close side room)",
+  "ap_name": "Deck 2 Port - Close side room",
   "vanilla_item": "UspAmmo",
   "spawn_id": 7715315,
   "x": -14000,
@@ -884,7 +884,7 @@
  {
   "stage": "w03a",
   "spawn": "MiddleShortHallway",
-  "ap_name": "Deck 2 Port - USP Ammo (Middle short hallway)",
+  "ap_name": "Deck 2 Port - Middle short hallway",
   "vanilla_item": "UspAmmo",
   "spawn_id": 7715316,
   "x": -4000,
@@ -906,7 +906,7 @@
  {
   "stage": "w03b",
   "spawn": "StartOfHallway",
-  "ap_name": "Deck 2 Starboard - USP Ammo (Entryway)",
+  "ap_name": "Deck 2 Starboard - Entryway",
   "vanilla_item": "UspAmmo",
   "spawn_id": 7715315,
   "x": 15750,
@@ -928,7 +928,7 @@
  {
   "stage": "w03b",
   "spawn": "SideRoomPipes",
-  "ap_name": "Deck 2 Starboard - USP Ammo (Side rooms pipes)",
+  "ap_name": "Deck 2 Starboard - Side rooms pipes",
   "vanilla_item": "UspAmmo",
   "spawn_id": 7715316,
   "x": 12750,
@@ -950,7 +950,7 @@
  {
   "stage": "w03b",
   "spawn": "Sideroom",
-  "ap_name": "Deck 2 Starboard - Ration (Side room)",
+  "ap_name": "Deck 2 Starboard - Side room",
   "vanilla_item": "Ration",
   "spawn_id": 11013742,
   "x": 13000,
@@ -972,7 +972,7 @@
  {
   "stage": "w03b",
   "spawn": "EntrywayPipes",
-  "ap_name": "Deck 2 Starboard - M9 Ammo (Entryway pipes)",
+  "ap_name": "Deck 2 Starboard - Entryway pipes",
   "vanilla_item": "M9Ammo",
   "spawn_id": 12072265,
   "x": 12300,
@@ -994,7 +994,7 @@
  {
   "stage": "w04a",
   "spawn": "LeftLadder1",
-  "ap_name": "Hold 1 - M9 Ammo (Left ladder)",
+  "ap_name": "Hold 1 - Left ladder",
   "vanilla_item": "M9Ammo",
   "spawn_id": 12072265,
   "x": -11000,
@@ -1016,7 +1016,7 @@
  {
   "stage": "w04a",
   "spawn": "BehindHatch1",
-  "ap_name": "Hold 1 - M9 Ammo (Behind hatch)",
+  "ap_name": "Hold 1 - Behind hatch 1",
   "vanilla_item": "M9Ammo",
   "spawn_id": 12072266,
   "x": 7000,
@@ -1038,7 +1038,7 @@
  {
   "stage": "w04a",
   "spawn": "BehindHatch2",
-  "ap_name": "Hold 1 - Ration (Behind hatch)",
+  "ap_name": "Hold 1 - Behind hatch 2",
   "vanilla_item": "Ration",
   "spawn_id": 11013742,
   "x": 10000,
@@ -1162,7 +1162,7 @@
  {
   "stage": "w11a",
   "spawn": "Locker",
-  "ap_name": "Strut A SeaDock - Ration (Locker)",
+  "ap_name": "Strut A SeaDock - Locker",
   "vanilla_item": "Ration",
   "spawn_id": 22505982,
   "x": -15750,
@@ -1184,7 +1184,7 @@
  {
   "stage": "w11a",
   "spawn": "RightSideAlcove",
-  "ap_name": "Strut A SeaDock - Ration (Right side alcove)",
+  "ap_name": "Strut A SeaDock - Right side alcove",
   "vanilla_item": "Ration",
   "spawn_id": 39283198,
   "x": -3750,
@@ -1230,7 +1230,7 @@
  {
   "stage": "w11a",
   "spawn": "Pool",
-  "ap_name": "Strut A SeaDock - Thermal Goggles (Pool)",
+  "ap_name": "Strut A SeaDock - In the pool",
   "vanilla_item": "Thermals",
   "spawn_id": 3393341,
   "x": -5500,
@@ -1254,7 +1254,7 @@
  {
   "stage": "w12a",
   "spawn": "Boxes",
-  "ap_name": "Strut A Roof - Bandage (Boxes)",
+  "ap_name": "Strut A Roof - Boxes",
   "vanilla_item": "Bandage",
   "spawn_id": 21973410,
   "x": 3000,
@@ -1276,7 +1276,7 @@
  {
   "stage": "w12a",
   "spawn": "RightCage",
-  "ap_name": "Strut A Roof - Chaff Grenade (Right cage)",
+  "ap_name": "Strut A Roof - Right cage",
   "vanilla_item": "Chaff",
   "spawn_id": 23470795,
   "x": 6000,
@@ -1298,7 +1298,7 @@
  {
   "stage": "w12a",
   "spawn": "BottomLeft",
-  "ap_name": "Strut A Roof - M9 Ammo (Bottom left)",
+  "ap_name": "Strut A Roof - Bottom left",
   "vanilla_item": "M9Ammo",
   "spawn_id": 33160965,
   "x": -8000,
@@ -1345,7 +1345,7 @@
  {
   "stage": "w12b",
   "spawn": "UnderDeskNearNode",
-  "ap_name": "Strut A Pump Room - M9 Ammo (Under desk near node)",
+  "ap_name": "Strut A Pump Room - Under desk near node",
   "vanilla_item": "M9Ammo",
   "spawn_id": 33160965,
   "x": 0,
@@ -1367,7 +1367,7 @@
  {
   "stage": "w12b",
   "spawn": "TopOfStairs",
-  "ap_name": "Strut A Pump Room - M9 Ammo (Top of stairs)",
+  "ap_name": "Strut A Pump Room - Top of stairs",
   "vanilla_item": "M9Ammo",
   "spawn_id": 49938181,
   "x": 6250,
@@ -1389,7 +1389,7 @@
  {
   "stage": "w12b",
   "spawn": "Locker1",
-  "ap_name": "Strut A Pump Room - SOCOM Ammo (Locker)",
+  "ap_name": "Strut A Pump Room - Locker 1",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 29821089,
   "x": -9500,
@@ -1411,7 +1411,7 @@
  {
   "stage": "w12b",
   "spawn": "Locker2",
-  "ap_name": "Strut A Pump Room - Ration (Locker)",
+  "ap_name": "Strut A Pump Room - Locker 2",
   "vanilla_item": "Ration",
   "spawn_id": 22505982,
   "x": 10375,
@@ -1433,7 +1433,7 @@
  {
   "stage": "w23a",
   "spawn": "BottomBridgeLeftSide",
-  "ap_name": "FA Connecting Bridge - Chaff Grenade (Bottom bridge)",
+  "ap_name": "FA Connecting Bridge - Bottom bridge",
   "vanilla_item": "Chaff",
   "spawn_id": 23470795,
   "x": -13000,
@@ -1455,7 +1455,7 @@
  {
   "stage": "w22a",
   "spawn": "OutsidePSG1Room",
-  "ap_name": "Strut F Warehouse - SOCOM Ammo (Outside PSG1 room)",
+  "ap_name": "Strut F Warehouse - Outside PSG1 room",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 42693051,
   "x": -2536,
@@ -1477,7 +1477,7 @@
  {
   "stage": "w22a",
   "spawn": "OutsideM9Room",
-  "ap_name": "Strut F Warehouse - Ration (Outside M9 room)",
+  "ap_name": "Strut F Warehouse - Outside M9 room",
   "vanilla_item": "Ration",
   "spawn_id": 22505982,
   "x": -6786,
@@ -1499,7 +1499,7 @@
  {
   "stage": "w22a",
   "spawn": "BottomFloorMiddleCrates",
-  "ap_name": "Strut F Warehouse - Book (Bottom floor middle crates)",
+  "ap_name": "Strut F Warehouse - Bottom floor middle crates",
   "vanilla_item": "Book",
   "spawn_id": 39860303,
   "x": -12536,
@@ -1521,7 +1521,7 @@
  {
   "stage": "w22a",
   "spawn": "OutsideAKRoom",
-  "ap_name": "Strut F Warehouse - Stun Grenade (Outside AK room)",
+  "ap_name": "Strut F Warehouse - Outside AK room",
   "vanilla_item": "Stun",
   "spawn_id": 31822568,
   "x": -13036,
@@ -1543,7 +1543,7 @@
  {
   "stage": "w22a",
   "spawn": "BottomFloorParkourBoxes",
-  "ap_name": "Strut F Warehouse - M9 Ammo (Bottom floor parkour boxes)",
+  "ap_name": "Strut F Warehouse - Bottom floor parkour boxes",
   "vanilla_item": "M9Ammo",
   "spawn_id": 69500537,
   "x": -6536,
@@ -1565,7 +1565,7 @@
  {
   "stage": "w22a",
   "spawn": "BottomFloorRightCrates",
-  "ap_name": "Strut F Warehouse - SOCOM Ammo (Bottom floor right crates)",
+  "ap_name": "Strut F Warehouse - Bottom floor right crates",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 109801915,
   "x": -6911,
@@ -1587,7 +1587,7 @@
  {
   "stage": "w22a",
   "spawn": "OutsideNodeRoom",
-  "ap_name": "Strut F Warehouse - Chaff Grenade (Outside node room)",
+  "ap_name": "Strut F Warehouse - Outside node room",
   "vanilla_item": "Chaff",
   "spawn_id": 23470795,
   "x": -14536,
@@ -1609,7 +1609,7 @@
  {
   "stage": "w22a",
   "spawn": "M9Room1",
-  "ap_name": "Strut F Warehouse - M9 Ammo (M9 room 1)",
+  "ap_name": "Strut F Warehouse - M9 room 1",
   "vanilla_item": "M9Ammo",
   "spawn_id": 16668063,
   "x": 0,
@@ -1631,7 +1631,7 @@
  {
   "stage": "w22a",
   "spawn": "M9Room2",
-  "ap_name": "Strut F Warehouse - M9 Ammo (M9 room 2)",
+  "ap_name": "Strut F Warehouse - M9 room 2",
   "vanilla_item": "M9Ammo",
   "spawn_id": 19168889,
   "x": -9036,
@@ -1653,7 +1653,7 @@
  {
   "stage": "w22a",
   "spawn": "M9Room3",
-  "ap_name": "Strut F Warehouse - M9 Ammo (M9 room 3)",
+  "ap_name": "Strut F Warehouse - M9 room 3",
   "vanilla_item": "M9Ammo",
   "spawn_id": 35946105,
   "x": -8036,
@@ -1675,7 +1675,7 @@
  {
   "stage": "w14a",
   "spawn": "Catwalk",
-  "ap_name": "Strut B Transformer Room - M9 Ammo (Catwalk)",
+  "ap_name": "Strut B Transformer Room - Catwalk",
   "vanilla_item": "M9Ammo",
   "spawn_id": 33160965,
   "x": 18911,
@@ -1697,7 +1697,7 @@
  {
   "stage": "w14a",
   "spawn": "Node",
-  "ap_name": "Strut B Transformer Room - SOCOM Ammo (Node)",
+  "ap_name": "Strut B Transformer Room - Node",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 29821089,
   "x": 16786,
@@ -1719,7 +1719,7 @@
  {
   "stage": "w14a",
   "spawn": "Locker1",
-  "ap_name": "Strut B Transformer Room - SOCOM Ammo (Locker)",
+  "ap_name": "Strut B Transformer Room - Locker 1",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 46598305,
   "x": 15036,
@@ -1766,7 +1766,7 @@
  {
   "stage": "w14a",
   "spawn": "Locker2",
-  "ap_name": "Strut B Transformer Room - Ration (Locker)",
+  "ap_name": "Strut B Transformer Room - Locker 2",
   "vanilla_item": "Ration",
   "spawn_id": 22505982,
   "x": 16036,
@@ -1788,7 +1788,7 @@
  {
   "stage": "w15a",
   "spawn": "BrokenBridge",
-  "ap_name": "BC Connecting Bridge - Chaff Grenade (Broken bridge)",
+  "ap_name": "BC Connecting Bridge - Broken bridge",
   "vanilla_item": "Chaff",
   "spawn_id": 23470795,
   "x": 17786,
@@ -1834,7 +1834,7 @@
  {
   "stage": "w12b",
   "spawn": "UnderCamera",
-  "ap_name": "Strut A Pump Room - SOCOM Ammo (Under camera)",
+  "ap_name": "Strut A Pump Room - Under camera",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 46598305,
   "x": -8500,
@@ -1856,7 +1856,7 @@
  {
   "stage": "w12b",
   "spawn": "UpperLeft",
-  "ap_name": "Strut A Pump Room - Bandage (Upper left)",
+  "ap_name": "Strut A Pump Room - Upper left",
   "vanilla_item": "Bandage",
   "spawn_id": 21973410,
   "x": -4500,
@@ -1878,7 +1878,7 @@
  {
   "stage": "w12b",
   "spawn": "LowerLeft",
-  "ap_name": "Strut A Pump Room - Box 1 (Lower left)",
+  "ap_name": "Strut A Pump Room - Lower left",
   "vanilla_item": "Box1",
   "spawn_id": 24701880,
   "x": 0,
@@ -1900,7 +1900,7 @@
  {
   "stage": "w16a",
   "spawn": "LadiesRoom1",
-  "ap_name": "Strut C Dining Hall - M9 Ammo (Ladies room)",
+  "ap_name": "Strut C Dining Hall - Ladies room 1",
   "vanilla_item": "M9Ammo",
   "spawn_id": 33160965,
   "x": 21786,
@@ -1922,7 +1922,7 @@
  {
   "stage": "w16a",
   "spawn": "MensRoom",
-  "ap_name": "Strut C Dining Hall - SOCOM Ammo (Mens room)",
+  "ap_name": "Strut C Dining Hall - Mens room",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 29821089,
   "x": 5036,
@@ -1944,7 +1944,7 @@
  {
   "stage": "w16a",
   "spawn": "LadiesRoom2",
-  "ap_name": "Strut C Dining Hall - Pentazemin (Ladies room)",
+  "ap_name": "Strut C Dining Hall - Ladies room 2",
   "vanilla_item": "Pentazemin",
   "spawn_id": 24324971,
   "x": 18411,
@@ -1966,7 +1966,7 @@
  {
   "stage": "w16a",
   "spawn": "DiningRoom",
-  "ap_name": "Strut C Dining Hall - Ration (Dining room)",
+  "ap_name": "Strut C Dining Hall - Dining room",
   "vanilla_item": "Ration",
   "spawn_id": 22505982,
   "x": 5286,
@@ -1988,7 +1988,7 @@
  {
   "stage": "w16a",
   "spawn": "PantryRoom",
-  "ap_name": "Strut C Dining Hall - Sensor B (Pantry room)",
+  "ap_name": "Strut C Dining Hall - Pantry room",
   "vanilla_item": "SensorB",
   "spawn_id": 17034061,
   "x": 17286,
@@ -2013,7 +2013,7 @@
  {
   "stage": "w18a",
   "spawn": "UnderStairs",
-  "ap_name": "Strut D Sediment Pool - M9 Ammo (Under stairs)",
+  "ap_name": "Strut D Sediment Pool - Under stairs",
   "vanilla_item": "M9Ammo",
   "spawn_id": 2391673,
   "x": -6500,
@@ -2035,7 +2035,7 @@
  {
   "stage": "w18a",
   "spawn": "RightsideDoor",
-  "ap_name": "Strut D Sediment Pool - PSG1 Ammo (Rightside door)",
+  "ap_name": "Strut D Sediment Pool - Rightside door",
   "vanilla_item": "Psg1Ammo",
   "spawn_id": 16362317,
   "x": 8500,
@@ -2057,7 +2057,7 @@
  {
   "stage": "w18a",
   "spawn": "LeftsideDoor",
-  "ap_name": "Strut D Sediment Pool - SOCOM Ammo (Leftside door)",
+  "ap_name": "Strut D Sediment Pool - Leftside door",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 9138619,
   "x": -8500,
@@ -2079,7 +2079,7 @@
  {
   "stage": "w18a",
   "spawn": "CenterAlcove",
-  "ap_name": "Strut D Sediment Pool - Ration (Center alcove)",
+  "ap_name": "Strut D Sediment Pool - Center alcove",
   "vanilla_item": "Ration",
   "spawn_id": 5728766,
   "x": 1250,
@@ -2101,7 +2101,7 @@
  {
   "stage": "w19a",
   "spawn": "LowerBridgeRightside1",
-  "ap_name": "DE Connecting Bridge - SOCOM Ammo (Lower bridge rightside)",
+  "ap_name": "DE Connecting Bridge - Lower bridge rightside 1",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 25915835,
   "x": 12750,
@@ -2123,7 +2123,7 @@
  {
   "stage": "w19a",
   "spawn": "LowerBridgeRightside2",
-  "ap_name": "DE Connecting Bridge - Stun Grenade (Lower bridge rightside)",
+  "ap_name": "DE Connecting Bridge - Lower bridge rightside 2",
   "vanilla_item": "Stun",
   "spawn_id": 31822568,
   "x": 13250,
@@ -2145,7 +2145,7 @@
  {
   "stage": "w20a",
   "spawn": "OutsideLevel5Doors",
-  "ap_name": "Strut E Parcel Room - Mine Detector (Outside level 5 doors)",
+  "ap_name": "Strut E Parcel Room - Outside level 5 doors",
   "vanilla_item": "MineDetector",
   "spawn_id": 15365081,
   "x": -19036,
@@ -2169,7 +2169,7 @@
  {
   "stage": "w20a",
   "spawn": "BottomFloorCrawlspace",
-  "ap_name": "Strut E Parcel Room - Ration (Bottom floor crawlspace)",
+  "ap_name": "Strut E Parcel Room - Bottom floor crawlspace",
   "vanilla_item": "Ration",
   "spawn_id": 22505982,
   "x": -22786,
@@ -2191,7 +2191,7 @@
  {
   "stage": "w20a",
   "spawn": "Unnamed",
-  "ap_name": "Strut E Parcel Room - Box 5 (Unnamed)",
+  "ap_name": "Strut E Parcel Room - Unnamed",
   "vanilla_item": null,
   "spawn_id": 4994460,
   "x": 0,
@@ -2251,7 +2251,7 @@
  {
   "stage": "w20a",
   "spawn": "BottomsideMiddleBoxes",
-  "ap_name": "Strut E Parcel Room - M4 Ammo (Bottomside middle boxes)",
+  "ap_name": "Strut E Parcel Room - Bottomside middle boxes",
   "vanilla_item": "M4Ammo",
   "spawn_id": 19163769,
   "x": -12036,
@@ -2273,7 +2273,7 @@
  {
   "stage": "w20a",
   "spawn": "LeftsideMiddleBoxes",
-  "ap_name": "Strut E Parcel Room - M9 Ammo (Leftside middle boxes)",
+  "ap_name": "Strut E Parcel Room - Leftside middle boxes",
   "vanilla_item": "M9Ammo",
   "spawn_id": 19168889,
   "x": -13536,
@@ -2295,7 +2295,7 @@
  {
   "stage": "w20a",
   "spawn": "UnderWireRackByEDBridge",
-  "ap_name": "Strut E Parcel Room - SOCOM Ammo (Under wire rack by ED bridge)",
+  "ap_name": "Strut E Parcel Room - Under wire rack by ED bridge",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 25915835,
   "x": -17536,
@@ -2317,7 +2317,7 @@
  {
   "stage": "w20a",
   "spawn": "UnderWireRackByNode",
-  "ap_name": "Strut E Parcel Room - SOCOM Ammo (Under wire rack by node)",
+  "ap_name": "Strut E Parcel Room - Under wire rack by node",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 42693051,
   "x": -9536,
@@ -2339,7 +2339,7 @@
  {
   "stage": "w20a",
   "spawn": "UnderConveyerBelt",
-  "ap_name": "Strut E Parcel Room - Stun Grenade (Under conveyer belt)",
+  "ap_name": "Strut E Parcel Room - Under conveyer belt",
   "vanilla_item": "Stun",
   "spawn_id": 31822568,
   "x": -14036,
@@ -2361,7 +2361,7 @@
  {
   "stage": "w20b",
   "spawn": "RoofBottomLeftRacks",
-  "ap_name": "Strut E Heliport - Box 3 (Roof bottom left racks)",
+  "ap_name": "Strut E Heliport - Roof bottom left racks",
   "vanilla_item": "Box3",
   "spawn_id": 24701880,
   "x": 0,
@@ -2383,7 +2383,7 @@
  {
   "stage": "w20b",
   "spawn": "LowerLevelSleepingGuard",
-  "ap_name": "Strut E Heliport - Claymore (Lower level sleeping guard)",
+  "ap_name": "Strut E Heliport - Lower level sleeping guard",
   "vanilla_item": "Claymore",
   "spawn_id": 32145835,
   "x": -23536,
@@ -2407,7 +2407,7 @@
  {
   "stage": "w20b",
   "spawn": "TopOfStairs",
-  "ap_name": "Strut E Heliport - SOCOM Ammo (Top of stairs)",
+  "ap_name": "Strut E Heliport - Top of stairs",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 80152737,
   "x": -6536,
@@ -2431,7 +2431,7 @@
  {
   "stage": "w20b",
   "spawn": "LeftsideCrates",
-  "ap_name": "Strut E Heliport - Stun Grenade (Leftside crates)",
+  "ap_name": "Strut E Heliport - Leftside crates",
   "vanilla_item": "Stun",
   "spawn_id": 31822568,
   "x": -18536,
@@ -2455,7 +2455,7 @@
  {
   "stage": "w21a",
   "spawn": "NearShell1Core",
-  "ap_name": "EF Connecting Bridge - AKS-74u Ammo (Near shell 1 core)",
+  "ap_name": "EF Connecting Bridge - Near shell 1 core",
   "vanilla_item": "Aks74uAmmo",
   "spawn_id": 23381624,
   "x": 23000,
@@ -2477,7 +2477,7 @@
  {
   "stage": "w22a",
   "spawn": "RoomAcrossNode1",
-  "ap_name": "Strut F Warehouse - SOCOM Ammo (Room across node 1)",
+  "ap_name": "Strut F Warehouse - Room across node 1",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 76247483,
   "x": -11286,
@@ -2499,7 +2499,7 @@
  {
   "stage": "w22a",
   "spawn": "RoomAcrossNode3.1",
-  "ap_name": "Strut F Warehouse - Mine Detector (Room across node)",
+  "ap_name": "Strut F Warehouse - Room across node 3",
   "vanilla_item": "Bandage",
   "spawn_id": 15365081,
   "x": -10161,
@@ -2547,7 +2547,7 @@
  {
   "stage": "w22a",
   "spawn": "RoomAcrossNode2",
-  "ap_name": "Strut F Warehouse - SOCOM Suppressor (Room across node)",
+  "ap_name": "Strut F Warehouse - Room across node 2",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 617066,
   "x": -7911,
@@ -2571,7 +2571,7 @@
  {
   "stage": "w22a",
   "spawn": "RoomWithNode",
-  "ap_name": "Strut F Warehouse - Box 2 (Room with node)",
+  "ap_name": "Strut F Warehouse - Room with node",
   "vanilla_item": "Box2",
   "spawn_id": 6196769,
   "x": 0,
@@ -2593,7 +2593,7 @@
  {
   "stage": "w22a",
   "spawn": "LockerNearNode1",
-  "ap_name": "Strut F Warehouse - Pentazemin (Locker near node)",
+  "ap_name": "Strut F Warehouse - Locker near node 1",
   "vanilla_item": "Pentazemin",
   "spawn_id": 24324971,
   "x": -17286,
@@ -2615,7 +2615,7 @@
  {
   "stage": "w22a",
   "spawn": "LockerNearNode2",
-  "ap_name": "Strut F Warehouse - Ration (Locker near node)",
+  "ap_name": "Strut F Warehouse - Locker near node 2",
   "vanilla_item": "Ration",
   "spawn_id": 39283198,
   "x": -19976,
@@ -2637,7 +2637,7 @@
  {
   "stage": "w22a",
   "spawn": "RoomAcrossNode4",
-  "ap_name": "Strut F Warehouse - M9 Ammo (Room across node)",
+  "ap_name": "Strut F Warehouse - Room across node 4",
   "vanilla_item": "M9Ammo",
   "spawn_id": 52723321,
   "x": -8036,
@@ -2659,7 +2659,7 @@
  {
   "stage": "w22a",
   "spawn": "LockerNearNode3",
-  "ap_name": "Strut F Warehouse - Book (Locker near node)",
+  "ap_name": "Strut F Warehouse - Locker near node 3",
   "vanilla_item": "Book",
   "spawn_id": 23083087,
   "x": -19976,
@@ -2705,7 +2705,7 @@
  {
   "stage": "w22a",
   "spawn": "AKRoom2",
-  "ap_name": "Strut F Warehouse - AKS-74u Ammo (AK room 2)",
+  "ap_name": "Strut F Warehouse - AK room 2",
   "vanilla_item": "Aks74uAmmo",
   "spawn_id": 17444537,
   "x": -18661,
@@ -2727,7 +2727,7 @@
  {
   "stage": "w22a",
   "spawn": "AKRoom3",
-  "ap_name": "Strut F Warehouse - AKS-74u Ammo (AK room 3)",
+  "ap_name": "Strut F Warehouse - AK room 3",
   "vanilla_item": "Aks74uAmmo",
   "spawn_id": 34221753,
   "x": -15536,
@@ -2749,7 +2749,7 @@
  {
   "stage": "w22a",
   "spawn": "AKRoom4.2",
-  "ap_name": "Strut F Warehouse - AKS-74u Ammo (AK room 4-2)",
+  "ap_name": "Strut F Warehouse - AK room 4",
   "vanilla_item": "Aks74uAmmo",
   "spawn_id": 50998969,
   "x": -11536,
@@ -2771,7 +2771,7 @@
  {
   "stage": "w22a",
   "spawn": "AKRoom4.1",
-  "ap_name": "Strut F Warehouse - AKS-74u (AK room)",
+  "ap_name": "Strut F Warehouse - AK room 1",
   "vanilla_item": "Aks74u",
   "spawn_id": 12539190,
   "x": 0,
@@ -2793,7 +2793,7 @@
  {
   "stage": "w22a",
   "spawn": "AKRoom5",
-  "ap_name": "Strut F Warehouse - SOCOM Ammo (AK room)",
+  "ap_name": "Strut F Warehouse - AK room 5",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 59470267,
   "x": -14286,
@@ -2815,7 +2815,7 @@
  {
   "stage": "w22a",
   "spawn": "AKRoom6",
-  "ap_name": "Strut F Warehouse - M4 Ammo (AK room)",
+  "ap_name": "Strut F Warehouse - AK room 6",
   "vanilla_item": "M4Ammo",
   "spawn_id": 86272633,
   "x": -8786,
@@ -2837,7 +2837,7 @@
  {
   "stage": "w22a",
   "spawn": "C4Room1",
-  "ap_name": "Strut F Warehouse - C4 (C4 room 1)",
+  "ap_name": "Strut F Warehouse - C4 room 1",
   "vanilla_item": "C4",
   "spawn_id": 22323476,
   "x": -11286,
@@ -2859,7 +2859,7 @@
  {
   "stage": "w22a",
   "spawn": "C4Room2",
-  "ap_name": "Strut F Warehouse - C4 (C4 room 2)",
+  "ap_name": "Strut F Warehouse - C4 room 2",
   "vanilla_item": "C4",
   "spawn_id": 39100692,
   "x": -11476,
@@ -2881,7 +2881,7 @@
  {
   "stage": "w22a",
   "spawn": "C4Room3",
-  "ap_name": "Strut F Warehouse - C4 (C4 room 3)",
+  "ap_name": "Strut F Warehouse - C4 room 3",
   "vanilla_item": "C4",
   "spawn_id": 55877908,
   "x": -7536,
@@ -2903,7 +2903,7 @@
  {
   "stage": "w22a",
   "spawn": "C4Room4",
-  "ap_name": "Strut F Warehouse - Claymore (C4 room 4)",
+  "ap_name": "Strut F Warehouse - C4 room 4",
   "vanilla_item": "Claymore",
   "spawn_id": 32145835,
   "x": -11476,
@@ -2925,7 +2925,7 @@
  {
   "stage": "w22a",
   "spawn": "C4Room5",
-  "ap_name": "Strut F Warehouse - Claymore (C4 room 5)",
+  "ap_name": "Strut F Warehouse - C4 room 5",
   "vanilla_item": "Claymore",
   "spawn_id": 48923051,
   "x": -7536,
@@ -2949,7 +2949,7 @@
  {
   "stage": "w22a",
   "spawn": "M4Room1",
-  "ap_name": "Strut F Warehouse - M4 Ammo (M4 room 1)",
+  "ap_name": "Strut F Warehouse - M4 room 1",
   "vanilla_item": "M4Ammo",
   "spawn_id": 19163769,
   "x": -23036,
@@ -2971,7 +2971,7 @@
  {
   "stage": "w22a",
   "spawn": "M4Room2",
-  "ap_name": "Strut F Warehouse - M4 Ammo (M4 room 2)",
+  "ap_name": "Strut F Warehouse - M4 room 2",
   "vanilla_item": "M4Ammo",
   "spawn_id": 35940985,
   "x": -23976,
@@ -2993,7 +2993,7 @@
  {
   "stage": "w22a",
   "spawn": "M4Room3",
-  "ap_name": "Strut F Warehouse - M4 (M4 room)",
+  "ap_name": "Strut F Warehouse - M4 room 3",
   "vanilla_item": "M4",
   "spawn_id": 11425183,
   "x": 0,
@@ -3015,7 +3015,7 @@
  {
   "stage": "w22a",
   "spawn": "M4Room4",
-  "ap_name": "Strut F Warehouse - PSG1 Ammo (M4 room)",
+  "ap_name": "Strut F Warehouse - M4 room 4",
   "vanilla_item": "Psg1Ammo",
   "spawn_id": 33139533,
   "x": -27286,
@@ -3061,7 +3061,7 @@
  {
   "stage": "w24a",
   "spawn": "LockerRoom2",
-  "ap_name": "Shell 1 Core - Book (Locker room)",
+  "ap_name": "Shell 1 Core - Locker room 1",
   "vanilla_item": "Book",
   "spawn_id": 3509160,
   "x": -750,
@@ -3083,7 +3083,7 @@
  {
   "stage": "w24a",
   "spawn": "LockerRoom3",
-  "ap_name": "Shell 1 Core - C4 (Locker room)",
+  "ap_name": "Shell 1 Core - Locker room 2",
   "vanilla_item": "C4",
   "spawn_id": 5546260,
   "x": -1750,
@@ -3105,7 +3105,7 @@
  {
   "stage": "w24a",
   "spawn": "LockerRoom4",
-  "ap_name": "Shell 1 Core - Chaff Grenade (Locker room)",
+  "ap_name": "Shell 1 Core - Locker room 3",
   "vanilla_item": "Chaff",
   "spawn_id": 6693579,
   "x": -1000,
@@ -3127,7 +3127,7 @@
  {
   "stage": "w24a",
   "spawn": "LockerRoom5",
-  "ap_name": "Shell 1 Core - Claymore (Locker room)",
+  "ap_name": "Shell 1 Core - Locker room 4",
   "vanilla_item": "Claymore",
   "spawn_id": 15368619,
   "x": 1250,
@@ -3149,7 +3149,7 @@
  {
   "stage": "w24a",
   "spawn": "LockerRoom6",
-  "ap_name": "Shell 1 Core - M4 Ammo (Locker room)",
+  "ap_name": "Shell 1 Core - Locker room 5",
   "vanilla_item": "M4Ammo",
   "spawn_id": 2386553,
   "x": -3750,
@@ -3171,7 +3171,7 @@
  {
   "stage": "w24a",
   "spawn": "LockerRoom7",
-  "ap_name": "Shell 1 Core - M9 Ammo (Locker room)",
+  "ap_name": "Shell 1 Core - Locker room 6",
   "vanilla_item": "M9Ammo",
   "spawn_id": 2391673,
   "x": -3750,
@@ -3193,7 +3193,7 @@
  {
   "stage": "w24a",
   "spawn": "BrokenDoor",
-  "ap_name": "Shell 1 Core - SOCOM Ammo (Broken door)",
+  "ap_name": "Shell 1 Core - Broken door",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 9138619,
   "x": -18500,
@@ -3215,7 +3215,7 @@
  {
   "stage": "w24a",
   "spawn": "LockerRoom8",
-  "ap_name": "Shell 1 Core - SOCOM Ammo (Locker room)",
+  "ap_name": "Shell 1 Core - Locker room 7",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 3114226,
   "x": 2250,
@@ -3239,7 +3239,7 @@
  {
   "stage": "w24b",
   "spawn": "Hallway",
-  "ap_name": "Shell 1 Core B1 - M4 Ammo (Hallway)",
+  "ap_name": "Shell 1 Core B1 - Hallway",
   "vanilla_item": "M4Ammo",
   "spawn_id": 12067145,
   "x": -11250,
@@ -3261,7 +3261,7 @@
  {
   "stage": "w24b",
   "spawn": "LoungeLocker1",
-  "ap_name": "Shell 1 Core B1 - SOCOM Ammo (Lounge locker)",
+  "ap_name": "Shell 1 Core B1 - Lounge locker 1",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 7799797,
   "x": -8500,
@@ -3283,7 +3283,7 @@
  {
   "stage": "w24b",
   "spawn": "LoungeLocker2",
-  "ap_name": "Shell 1 Core B1 - Stun Grenade (Lounge locker)",
+  "ap_name": "Shell 1 Core B1 - Lounge locker 2",
   "vanilla_item": "Stun",
   "spawn_id": 4962471,
   "x": -10500,
@@ -3305,7 +3305,7 @@
  {
   "stage": "w24b",
   "spawn": "NodeLocker",
-  "ap_name": "Shell 1 Core B1 - Ration (Node locker)",
+  "ap_name": "Shell 1 Core B1 - Node locker",
   "vanilla_item": "Ration",
   "spawn_id": 11013742,
   "x": 5750,
@@ -3327,7 +3327,7 @@
  {
   "stage": "w24c",
   "spawn": "BottomLeft",
-  "ap_name": "Shell 1 Core Hostage Room - Bandage (Bottom left)",
+  "ap_name": "Shell 1 Core Hostage Room - Bottom left",
   "vanilla_item": "Bandage",
   "spawn_id": 2530894,
   "x": -11000,
@@ -3349,7 +3349,7 @@
  {
   "stage": "w24c",
   "spawn": "BottomRight",
-  "ap_name": "Shell 1 Core Hostage Room - Ration (Bottom right)",
+  "ap_name": "Shell 1 Core Hostage Room - Bottom right",
   "vanilla_item": "Ration",
   "spawn_id": 11013742,
   "x": 7750,
@@ -3371,7 +3371,7 @@
  {
   "stage": "w24c",
   "spawn": "Podium",
-  "ap_name": "Shell 1 Core Hostage Room - Thermal Goggles (Podium)",
+  "ap_name": "Shell 1 Core Hostage Room - Podium",
   "vanilla_item": "Pentazemin",
   "spawn_id": 3393341,
   "x": -10000,
@@ -3395,7 +3395,7 @@
  {
   "stage": "w24d",
   "spawn": "Node1",
-  "ap_name": "Shell 1 Core B2 - AKS-74u Ammo (Node)",
+  "ap_name": "Shell 1 Core B2 - Near node 1",
   "vanilla_item": "Aks74uAmmo",
   "spawn_id": 16285001,
   "x": 4500,
@@ -3417,7 +3417,7 @@
  {
   "stage": "w24d",
   "spawn": "UnderDesk",
-  "ap_name": "Shell 1 Core B2 - Bandage (Under desk)",
+  "ap_name": "Shell 1 Core B2 - Under desk",
   "vanilla_item": "Bandage",
   "spawn_id": 5196194,
   "x": 0,
@@ -3439,7 +3439,7 @@
  {
   "stage": "w24d",
   "spawn": "Node2",
-  "ap_name": "Shell 1 Core B2 - Box 4 (Node)",
+  "ap_name": "Shell 1 Core B2 - Near node 2",
   "vanilla_item": "Box4",
   "spawn_id": 11466503,
   "x": 0,
@@ -3461,7 +3461,7 @@
  {
   "stage": "w24d",
   "spawn": "Parrot",
-  "ap_name": "Shell 1 Core B2 - D. Mic (Parrot)",
+  "ap_name": "Shell 1 Core B2 - Near parrot",
   "vanilla_item": "Dmic1",
   "spawn_id": 3483303,
   "x": -3500,
@@ -3485,7 +3485,7 @@
  {
   "stage": "w24d",
   "spawn": "Locker1",
-  "ap_name": "Shell 1 Core B2 - M4 Ammo (Locker)",
+  "ap_name": "Shell 1 Core B2 - Locker 1",
   "vanilla_item": "M4Ammo",
   "spawn_id": 929283,
   "x": -8625,
@@ -3507,7 +3507,7 @@
  {
   "stage": "w24d",
   "spawn": "Locker2",
-  "ap_name": "Shell 1 Core B2 - M9 Ammo (Locker)",
+  "ap_name": "Shell 1 Core B2 - Locker 2",
   "vanilla_item": "M9Ammo",
   "spawn_id": 929288,
   "x": 8625,
@@ -3529,7 +3529,7 @@
  {
   "stage": "w24d",
   "spawn": "Locker3",
-  "ap_name": "Shell 1 Core B2 - SOCOM Ammo (Locker)",
+  "ap_name": "Shell 1 Core B2 - Locker 3",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 12131771,
   "x": -8625,
@@ -3551,7 +3551,7 @@
  {
   "stage": "w24d",
   "spawn": "RightAlcove",
-  "ap_name": "Shell 1 Core B2 - Ration (Right alcove)",
+  "ap_name": "Shell 1 Core B2 - Right alcove",
   "vanilla_item": "Ration",
   "spawn_id": 5728766,
   "x": 7250,
@@ -3573,7 +3573,7 @@
  {
   "stage": "w22a",
   "spawn": "M4Room5",
-  "ap_name": "Strut F Warehouse - M4 Ammo (M4 room 5)",
+  "ap_name": "Strut F Warehouse - M4 room 5",
   "vanilla_item": "M4Ammo",
   "spawn_id": 52718201,
   "x": -21036,
@@ -3597,7 +3597,7 @@
  {
   "stage": "w22a",
   "spawn": "M4Room6",
-  "ap_name": "Strut F Warehouse - M4 Ammo (M4 room 6)",
+  "ap_name": "Strut F Warehouse - M4 room 6",
   "vanilla_item": "M4Ammo",
   "spawn_id": 69495417,
   "x": -20036,
@@ -3621,7 +3621,7 @@
  {
   "stage": "w22a",
   "spawn": "RgbRoom1",
-  "ap_name": "Strut F Warehouse - PSG1-T Ammo (RGB room)",
+  "ap_name": "Strut F Warehouse - RGB room 1",
   "vanilla_item": "Psg1tAmmo",
   "spawn_id": 27558808,
   "x": -15596,
@@ -3643,7 +3643,7 @@
  {
   "stage": "w22a",
   "spawn": "RgbRoom2",
-  "ap_name": "Strut F Warehouse - RGB6 Ammo (RGB room 2)",
+  "ap_name": "Strut F Warehouse - RGB room 2",
   "vanilla_item": "Rgb6Ammo",
   "spawn_id": 28032077,
   "x": -18536,
@@ -3665,7 +3665,7 @@
  {
   "stage": "w22a",
   "spawn": "RgbRoom3",
-  "ap_name": "Strut F Warehouse - RGB6 Ammo (RGB room 3)",
+  "ap_name": "Strut F Warehouse - RGB room 3",
   "vanilla_item": "Rgb6Ammo",
   "spawn_id": 44809293,
   "x": -15786,
@@ -3687,7 +3687,7 @@
  {
   "stage": "w22a",
   "spawn": "RgbRoom4",
-  "ap_name": "Strut F Warehouse - RGB6 (RGB room)",
+  "ap_name": "Strut F Warehouse - RGB room 4",
   "vanilla_item": "Rgb6",
   "spawn_id": 16099260,
   "x": 0,
@@ -3709,7 +3709,7 @@
  {
   "stage": "w22a",
   "spawn": "Psg1Room1",
-  "ap_name": "Strut F Warehouse - PSG1 Ammo (PSG1 room 1)",
+  "ap_name": "Strut F Warehouse - PSG1 room 1",
   "vanilla_item": "Psg1Ammo",
   "spawn_id": 49916749,
   "x": -7286,
@@ -3731,7 +3731,7 @@
  {
   "stage": "w22a",
   "spawn": "Psg1Room2",
-  "ap_name": "Strut F Warehouse - PSG1 Ammo (PSG1 room 2)",
+  "ap_name": "Strut F Warehouse - PSG1 room 2",
   "vanilla_item": "Psg1Ammo",
   "spawn_id": 66693965,
   "x": -7476,
@@ -3753,7 +3753,7 @@
  {
   "stage": "w22a",
   "spawn": "Psg1Room3",
-  "ap_name": "Strut F Warehouse - PSG1 (PSG1 room)",
+  "ap_name": "Strut F Warehouse - PSG1 room 3",
   "vanilla_item": "Psg1",
   "spawn_id": 11643124,
   "x": 0,
@@ -3775,7 +3775,7 @@
  {
   "stage": "w22a",
   "spawn": "Psg1Room4",
-  "ap_name": "Strut F Warehouse - PSG1-T (PSG1 room)",
+  "ap_name": "Strut F Warehouse - PSG1 room 4",
   "vanilla_item": "Psg1t",
   "spawn_id": 1233824,
   "x": 0,
@@ -3797,7 +3797,7 @@
  {
   "stage": "w22a",
   "spawn": "GrenadeRoom1",
-  "ap_name": "Strut F Warehouse - Grenade (Grenade room 1)",
+  "ap_name": "Strut F Warehouse - Grenade room 1",
   "vanilla_item": "Grenade",
   "spawn_id": 24701397,
   "x": -17286,
@@ -3819,7 +3819,7 @@
  {
   "stage": "w22a",
   "spawn": "GrenadeRoom2",
-  "ap_name": "Strut F Warehouse - Grenade (Grenade room 2)",
+  "ap_name": "Strut F Warehouse - Grenade room 2",
   "vanilla_item": "Grenade",
   "spawn_id": 41478613,
   "x": -18286,
@@ -3841,7 +3841,7 @@
  {
   "stage": "w22a",
   "spawn": "GrenadeRoom3",
-  "ap_name": "Strut F Warehouse - Grenade (Grenade room 3)",
+  "ap_name": "Strut F Warehouse - Grenade room 3",
   "vanilla_item": "Grenade",
   "spawn_id": 58255829,
   "x": -17286,
@@ -3863,7 +3863,7 @@
  {
   "stage": "w22a",
   "spawn": "GrenadeRoom4",
-  "ap_name": "Strut F Warehouse - PSG1-T Ammo (Grenade room)",
+  "ap_name": "Strut F Warehouse - Grenade room 4",
   "vanilla_item": "Psg1tAmmo",
   "spawn_id": 44336024,
   "x": -19286,
@@ -3885,7 +3885,7 @@
  {
   "stage": "w22a",
   "spawn": "GrenadeRoom5",
-  "ap_name": "Strut F Warehouse - SOCOM Ammo (Grenade room)",
+  "ap_name": "Strut F Warehouse - Grenade room 5",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 25915835,
   "x": -16036,
@@ -3907,7 +3907,7 @@
  {
   "stage": "w24a",
   "spawn": "FrontDoor1",
-  "ap_name": "Shell 1 Core - M9 Ammo (Front door)",
+  "ap_name": "Shell 1 Core - Front door 1",
   "vanilla_item": "M9Ammo",
   "spawn_id": 12004175,
   "x": 15750,
@@ -3931,7 +3931,7 @@
  {
   "stage": "w24a",
   "spawn": "FrontDoor2",
-  "ap_name": "Shell 1 Core - SOCOM Ammo (Front door)",
+  "ap_name": "Shell 1 Core - Front door 2",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 4115462,
   "x": 17250,
@@ -3979,7 +3979,7 @@
  {
   "stage": "w25b",
   "spawn": "BehindFireOtherwise",
-  "ap_name": "Shell 1-2 Connecting Bridge - AKS-74u Suppressor (Behind fire)",
+  "ap_name": "Shell 1-2 Connecting Bridge - Behind fire",
   "vanilla_item": "Aks74uAmmo",
   "spawn_id": 12739888,
   "x": -2000,
@@ -4001,7 +4001,7 @@
  {
   "stage": "w25b",
   "spawn": "FrontFire",
-  "ap_name": "Shell 1-2 Connecting Bridge - PSG1 Ammo (Front fire)",
+  "ap_name": "Shell 1-2 Connecting Bridge - Front fire 1",
   "vanilla_item": "Psg1Ammo",
   "spawn_id": 16362317,
   "x": 499,
@@ -4055,7 +4055,7 @@
  {
   "stage": "w25b",
   "spawn": "FrontFire#2",
-  "ap_name": "Shell 1-2 Connecting Bridge - PSG1-T Ammo (Front fire)",
+  "ap_name": "Shell 1-2 Connecting Bridge - Front fire 2",
   "vanilla_item": "Psg1tAmmo",
   "spawn_id": 10781592,
   "x": 499,
@@ -4079,7 +4079,7 @@
  {
   "stage": "w25b",
   "spawn": "Pipe",
-  "ap_name": "Shell 1-2 Connecting Bridge - Ration (Pipe)",
+  "ap_name": "Shell 1-2 Connecting Bridge - Pipe",
   "vanilla_item": "Ration",
   "spawn_id": 5728766,
   "x": 8375,
@@ -4101,7 +4101,7 @@
  {
   "stage": "w25b",
   "spawn": "BrokenStairs",
-  "ap_name": "Shell 1-2 Connecting Bridge - Ration (Broken stairs)",
+  "ap_name": "Shell 1-2 Connecting Bridge - Broken stairs",
   "vanilla_item": "Ration",
   "spawn_id": 8128582,
   "x": -3250,
@@ -4123,7 +4123,7 @@
  {
   "stage": "w25c",
   "spawn": "LowerCatwalk",
-  "ap_name": "Strut L Perimeter - AKS-74u Ammo (Lower catwalk)",
+  "ap_name": "KL Connecting Bridge - Lower catwalk 1",
   "vanilla_item": "Aks74uAmmo",
   "spawn_id": 667321,
   "x": -6536,
@@ -4145,7 +4145,7 @@
  {
   "stage": "w25c",
   "spawn": "ConnectingBridge",
-  "ap_name": "Strut L Perimeter - Chaff Grenade (Connecting bridge)",
+  "ap_name": "KL Connecting Bridge - Connecting bridge 1",
   "vanilla_item": "Chaff",
   "spawn_id": 9126591,
   "x": -12036,
@@ -4167,7 +4167,7 @@
  {
   "stage": "w25c",
   "spawn": "ConnectingBridge#2",
-  "ap_name": "Strut L Perimeter - PSG1 Ammo (Connecting bridge)",
+  "ap_name": "KL Connecting Bridge - Connecting bridge 2",
   "vanilla_item": "Psg1Ammo",
   "spawn_id": 16362317,
   "x": -15036,
@@ -4189,7 +4189,7 @@
  {
   "stage": "w25c",
   "spawn": "ConnectingBridge#3",
-  "ap_name": "Strut L Perimeter - SOCOM Ammo (Connecting bridge)",
+  "ap_name": "KL Connecting Bridge - Connecting bridge 3",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 9138619,
   "x": -12286,
@@ -4211,7 +4211,7 @@
  {
   "stage": "w25c",
   "spawn": "LowerCatwalk#2",
-  "ap_name": "Strut L Perimeter - Ration (Lower catwalk)",
+  "ap_name": "KL Connecting Bridge - Lower catwalk 2",
   "vanilla_item": "Ration",
   "spawn_id": 5728766,
   "x": -6286,
@@ -4233,7 +4233,7 @@
  {
   "stage": "w31a",
   "spawn": "StrutHDoor1",
-  "ap_name": "Shell 2 Core - Chaff Grenade (Strut H door)",
+  "ap_name": "Shell 2 Core - Strut H door 1",
   "vanilla_item": "Chaff",
   "spawn_id": 23470795,
   "x": -18000,
@@ -4255,7 +4255,7 @@
  {
   "stage": "w31a",
   "spawn": "RightsideAlcove1",
-  "ap_name": "Shell 2 Core - M4 Ammo (Rightside alcove)",
+  "ap_name": "Shell 2 Core - Rightside alcove 1",
   "vanilla_item": "M4Ammo",
   "spawn_id": 19163769,
   "x": 8500,
@@ -4277,7 +4277,7 @@
  {
   "stage": "w31a",
   "spawn": "BreakRoom",
-  "ap_name": "Shell 2 Core - M4 Ammo (Break room)",
+  "ap_name": "Shell 2 Core - Break room",
   "vanilla_item": "M4Ammo",
   "spawn_id": 35940985,
   "x": -4500,
@@ -4299,7 +4299,7 @@
  {
   "stage": "w31a",
   "spawn": "StrutHDoor2",
-  "ap_name": "Shell 2 Core - M4 Ammo (Strut H door)",
+  "ap_name": "Shell 2 Core - Strut H door 2",
   "vanilla_item": "M4Ammo",
   "spawn_id": 11425183,
   "x": 0,
@@ -4321,7 +4321,7 @@
  {
   "stage": "w31a",
   "spawn": "LeftsideStairs",
-  "ap_name": "Shell 2 Core - M9 Ammo (Leftside stairs)",
+  "ap_name": "Shell 2 Core - Leftside stairs",
   "vanilla_item": "M9Ammo",
   "spawn_id": 19168889,
   "x": -6500,
@@ -4343,7 +4343,7 @@
  {
   "stage": "w31a",
   "spawn": "CameraRoomConditional",
-  "ap_name": "Shell 2 Core - Nikita Ammo (Camera room)",
+  "ap_name": "Shell 2 Core - Camera room",
   "vanilla_item": "NikitaAmmo",
   "spawn_id": 25553353,
   "x": -5500,
@@ -4365,7 +4365,7 @@
  {
   "stage": "w31a",
   "spawn": "RightsideStairsConditional",
-  "ap_name": "Shell 2 Core - Nikita Ammo (Rightside stairs)",
+  "ap_name": "Shell 2 Core - Rightside stairs",
   "vanilla_item": "NikitaAmmo",
   "spawn_id": 42330569,
   "x": 6500,
@@ -4431,7 +4431,7 @@
  {
   "stage": "w31a",
   "spawn": "RightsideAlcove2",
-  "ap_name": "Shell 2 Core - RGB6 Ammo (Rightside alcove)",
+  "ap_name": "Shell 2 Core - Rightside alcove 2",
   "vanilla_item": "Rgb6Ammo",
   "spawn_id": 16099260,
   "x": 0,
@@ -4453,7 +4453,7 @@
  {
   "stage": "w31a",
   "spawn": "ClimbableBoxes",
-  "ap_name": "Shell 2 Core - SOCOM Ammo (Climbable boxes)",
+  "ap_name": "Shell 2 Core - Climbable boxes",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 42693051,
   "x": 3000,
@@ -4475,7 +4475,7 @@
  {
   "stage": "w31a",
   "spawn": "LeftsideLanding",
-  "ap_name": "Shell 2 Core - Ration (Leftside landing)",
+  "ap_name": "Shell 2 Core - Leftside landing",
   "vanilla_item": "Ration",
   "spawn_id": 22505982,
   "x": -12500,
@@ -4497,7 +4497,7 @@
  {
   "stage": "w31b",
   "spawn": "MiddleHallwayAlcove",
-  "ap_name": "Shell 2 Filtration Chamber 1 - M4 Ammo (Middle hallway alcove)",
+  "ap_name": "Shell 2 Filtration Chamber 1 - Middle hallway alcove",
   "vanilla_item": "M4Ammo",
   "spawn_id": 2386553,
   "x": 9500,
@@ -4519,7 +4519,7 @@
  {
   "stage": "w31b",
   "spawn": "DeadendMiddleHallway",
-  "ap_name": "Shell 2 Filtration Chamber 1 - NVG (Deadend middle hallway)",
+  "ap_name": "Shell 2 Filtration Chamber 1 - Deadend middle hallway",
   "vanilla_item": "NVG",
   "spawn_id": 6686469,
   "x": 4250,
@@ -4543,7 +4543,7 @@
  {
   "stage": "w31b",
   "spawn": "NikitaSpawn1",
-  "ap_name": "Shell 2 Filtration Chamber 1 - Nikita (Nikita spawn)",
+  "ap_name": "Shell 2 Filtration Chamber 1 - Nikita spawn",
   "vanilla_item": "Nikita",
   "spawn_id": 1442150,
   "x": 0,
@@ -4648,7 +4648,7 @@
  {
   "stage": "w31b",
   "spawn": "CollapsedRoom1",
-  "ap_name": "Shell 2 Filtration Chamber 1 - PSG1-T Ammo (Collapsed room)",
+  "ap_name": "Shell 2 Filtration Chamber 1 - Collapsed room 1",
   "vanilla_item": "Psg1tAmmo",
   "spawn_id": 10266906,
   "x": 0,
@@ -4670,7 +4670,7 @@
  {
   "stage": "w31b",
   "spawn": "AirPocket2",
-  "ap_name": "Shell 2 Filtration Chamber 1 - RGB6 Ammo (Air pocket)",
+  "ap_name": "Shell 2 Filtration Chamber 1 - Air pocket 1",
   "vanilla_item": "Rgb6Ammo",
   "spawn_id": 13232872,
   "x": 0,
@@ -4692,7 +4692,7 @@
  {
   "stage": "w31b",
   "spawn": "CollapsedRoom2",
-  "ap_name": "Shell 2 Filtration Chamber 1 - Stinger Ammo (Collapsed room)",
+  "ap_name": "Shell 2 Filtration Chamber 1 - Collapsed room 2",
   "vanilla_item": "StingerAmmo",
   "spawn_id": 11654377,
   "x": 0,
@@ -4714,7 +4714,7 @@
  {
   "stage": "w31b",
   "spawn": "AirPocket3",
-  "ap_name": "Shell 2 Filtration Chamber 1 - Ration (Air pocket)",
+  "ap_name": "Shell 2 Filtration Chamber 1 - Air pocket 2",
   "vanilla_item": "Ration",
   "spawn_id": 5728766,
   "x": -9500,
@@ -4736,7 +4736,7 @@
  {
   "stage": "w31a",
   "spawn": "Vents2",
-  "ap_name": "Shell 2 Core - Book (Vents)",
+  "ap_name": "Shell 2 Core - Vents 2",
   "vanilla_item": "Book",
   "spawn_id": 23083087,
   "x": -3750,
@@ -4758,7 +4758,7 @@
  {
   "stage": "w31a",
   "spawn": "Vents1",
-  "ap_name": "Shell 2 Core - Stinger Ammo (Vents)",
+  "ap_name": "Shell 2 Core - Vents 1",
   "vanilla_item": "StingerAmmo",
   "spawn_id": 28431593,
   "x": -2000,
@@ -4780,7 +4780,7 @@
  {
   "stage": "w31a",
   "spawn": "ElectricalRoom",
-  "ap_name": "Shell 2 Core - SOCOM Ammo (Electrical room)",
+  "ap_name": "Shell 2 Core - Electrical room",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 25915835,
   "x": 625,
@@ -4802,7 +4802,7 @@
  {
   "stage": "w31c",
   "spawn": "SideRoom1",
-  "ap_name": "Shell 2 Filtration Chamber 2 - AKS-74u Ammo (Side room)",
+  "ap_name": "Shell 2 Filtration Chamber 2 - Side room 1",
   "vanilla_item": "Aks74uAmmo",
   "spawn_id": 17444537,
   "x": -18000,
@@ -4824,7 +4824,7 @@
  {
   "stage": "w31c",
   "spawn": "Locker1",
-  "ap_name": "Shell 2 Filtration Chamber 2 - Body Armor (Locker)",
+  "ap_name": "Shell 2 Filtration Chamber 2 - Hallway",
   "vanilla_item": "BodyArmor",
   "spawn_id": 15819682,
   "x": -4000,
@@ -4848,7 +4848,7 @@
  {
   "stage": "w31c",
   "spawn": "Locker2",
-  "ap_name": "Shell 2 Filtration Chamber 2 - Book (Locker)",
+  "ap_name": "Shell 2 Filtration Chamber 2 - Locker 2",
   "vanilla_item": "Book",
   "spawn_id": 23083087,
   "x": -18250,
@@ -4870,7 +4870,7 @@
  {
   "stage": "w31c",
   "spawn": "Locker3",
-  "ap_name": "Shell 2 Filtration Chamber 2 - C4 (Locker 1)",
+  "ap_name": "Shell 2 Filtration Chamber 2 - Locker 3",
   "vanilla_item": "C4",
   "spawn_id": 22323476,
   "x": -18250,
@@ -4892,7 +4892,7 @@
  {
   "stage": "w31c",
   "spawn": "DeadendHallway",
-  "ap_name": "Shell 2 Filtration Chamber 2 - C4 (Locker 2)",
+  "ap_name": "Shell 2 Filtration Chamber 2 - Locker 1",
   "vanilla_item": "C4",
   "spawn_id": 39100692,
   "x": -18250,
@@ -4914,7 +4914,7 @@
  {
   "stage": "w31c",
   "spawn": "SideRoom2",
-  "ap_name": "Shell 2 Filtration Chamber 2 - PSG1-T Ammo (Side room)",
+  "ap_name": "Shell 2 Filtration Chamber 2 - Side room 2",
   "vanilla_item": "Psg1tAmmo",
   "spawn_id": 27558808,
   "x": -6250,
@@ -4936,7 +4936,7 @@
  {
   "stage": "w31c",
   "spawn": "NodeStairs",
-  "ap_name": "Shell 2 Filtration Chamber 2 - Pentazemin (Node stairs)",
+  "ap_name": "Shell 2 Filtration Chamber 2 - Node stairs",
   "vanilla_item": "Pentazemin",
   "spawn_id": 24324971,
   "x": -15125,
@@ -4958,7 +4958,7 @@
  {
   "stage": "w31c",
   "spawn": "OutsidePurificationChamber",
-  "ap_name": "Shell 2 Filtration Chamber 2 - Ration (Outside purification chamber)",
+  "ap_name": "Shell 2 Filtration Chamber 2 - Outside purification chamber",
   "vanilla_item": "Ration",
   "spawn_id": 56060414,
   "x": -5000,
@@ -4982,7 +4982,7 @@
  {
   "stage": "w31c",
   "spawn": "Locker4",
-  "ap_name": "Shell 2 Filtration Chamber 2 - Thermal Goggles (Locker)",
+  "ap_name": "Shell 2 Filtration Chamber 2 - Locker 4",
   "vanilla_item": "Pentazemin",
   "spawn_id": 3393341,
   "x": -11250,
@@ -5006,7 +5006,7 @@
  {
   "stage": "w25d",
   "spawn": "ShellEntrance",
-  "ap_name": "KL Connecting Bridge - Chaff Grenade (Shell entrance)",
+  "ap_name": "KL Connecting Bridge with Emma - Shell entrance 1",
   "vanilla_item": "Chaff",
   "spawn_id": 6693579,
   "x": 23000,
@@ -5028,7 +5028,7 @@
  {
   "stage": "w25d",
   "spawn": "LowerCatwalk",
-  "ap_name": "KL Connecting Bridge - M4 Ammo (Lower catwalk)",
+  "ap_name": "KL Connecting Bridge with Emma - Lower catwalk 1",
   "vanilla_item": "M4Ammo",
   "spawn_id": 2386553,
   "x": -6786,
@@ -5050,7 +5050,7 @@
  {
   "stage": "w25d",
   "spawn": "ShellEntrance#2",
-  "ap_name": "KL Connecting Bridge - PSG1 Ammo (Shell entrance)",
+  "ap_name": "KL Connecting Bridge with Emma - Shell entrance 2",
   "vanilla_item": "Psg1Ammo",
   "spawn_id": 16362317,
   "x": 23000,
@@ -5072,7 +5072,7 @@
  {
   "stage": "w25d",
   "spawn": "LowerCatwalk#2",
-  "ap_name": "KL Connecting Bridge - SOCOM Ammo (Lower catwalk)",
+  "ap_name": "KL Connecting Bridge with Emma - Lower catwalk 2",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 9138619,
   "x": -6536,
@@ -5094,7 +5094,7 @@
  {
   "stage": "w25d",
   "spawn": "ShellEntrance#3",
-  "ap_name": "KL Connecting Bridge - Ration (Shell entrance)",
+  "ap_name": "KL Connecting Bridge with Emma - Shell entrance 3",
   "vanilla_item": "Ration",
   "spawn_id": 5728766,
   "x": 20000,
@@ -5116,7 +5116,7 @@
  {
   "stage": "w31b",
   "spawn": "Elevator",
-  "ap_name": "Shell 2 Filtration Chamber 1 - M4 Ammo (Elevator)",
+  "ap_name": "Shell 2 Filtration Chamber 1 - Near elevator",
   "vanilla_item": "M4Ammo",
   "spawn_id": 2391673,
   "x": 0,
@@ -5140,7 +5140,7 @@
  {
   "stage": "w31d",
   "spawn": "RightsideAlcove",
-  "ap_name": "Shell 2 Core with Emma - AKS-74u Ammo (Rightside alcove)",
+  "ap_name": "Shell 2 Core with Emma - Rightside alcove",
   "vanilla_item": "Aks74uAmmo",
   "spawn_id": 17444537,
   "x": 8500,
@@ -5162,7 +5162,7 @@
  {
   "stage": "w31d",
   "spawn": "ElectricalRoom1",
-  "ap_name": "Shell 2 Core with Emma - AKS-74u Ammo (Electrical room)",
+  "ap_name": "Shell 2 Core with Emma - Electrical room 1",
   "vanilla_item": "Aks74uAmmo",
   "spawn_id": 34221753,
   "x": 7500,
@@ -5184,7 +5184,7 @@
  {
   "stage": "w31d",
   "spawn": "ElectricalRoom2",
-  "ap_name": "Shell 2 Core with Emma - M9 Ammo (Electrical room)",
+  "ap_name": "Shell 2 Core with Emma - Electrical room 2",
   "vanilla_item": "M9Ammo",
   "spawn_id": 35946105,
   "x": -2000,
@@ -5206,7 +5206,7 @@
  {
   "stage": "w31d",
   "spawn": "ElectricalRoom3",
-  "ap_name": "Shell 2 Core with Emma - PSG1 Ammo (Electrical room)",
+  "ap_name": "Shell 2 Core with Emma - Electrical room 3",
   "vanilla_item": "Psg1Ammo",
   "spawn_id": 33139533,
   "x": 4750,
@@ -5228,7 +5228,7 @@
  {
   "stage": "w31d",
   "spawn": "Vents1",
-  "ap_name": "Shell 2 Core with Emma - PSG1-T Ammo (Vents)",
+  "ap_name": "Shell 2 Core with Emma - Vents 1",
   "vanilla_item": "Psg1tAmmo",
   "spawn_id": 27558808,
   "x": -2000,
@@ -5250,7 +5250,7 @@
  {
   "stage": "w31d",
   "spawn": "Vents2",
-  "ap_name": "Shell 2 Core with Emma - RGB6 Ammo (Vents)",
+  "ap_name": "Shell 2 Core with Emma - Vents 2",
   "vanilla_item": "Rgb6Ammo",
   "spawn_id": 28032077,
   "x": -3750,
@@ -5272,7 +5272,7 @@
  {
   "stage": "w31d",
   "spawn": "LeftsideAlcove",
-  "ap_name": "Shell 2 Core with Emma - SOCOM Ammo (Leftside alcove)",
+  "ap_name": "Shell 2 Core with Emma - Leftside alcove",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 59470267,
   "x": -11500,
@@ -5294,7 +5294,7 @@
  {
   "stage": "w31d",
   "spawn": "StrutHDoor",
-  "ap_name": "Shell 2 Core with Emma - SOCOM Ammo (Strut H door)",
+  "ap_name": "Shell 2 Core with Emma - Strut H door",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 76247483,
   "x": -18000,
@@ -5316,7 +5316,7 @@
  {
   "stage": "w31d",
   "spawn": "LeftsideLanding",
-  "ap_name": "Shell 2 Core with Emma - Pentazemin (Leftside landing)",
+  "ap_name": "Shell 2 Core with Emma - Leftside landing",
   "vanilla_item": "Pentazemin",
   "spawn_id": 24324971,
   "x": -12500,
@@ -5338,7 +5338,7 @@
  {
   "stage": "w31d",
   "spawn": "ElectricalRoom4",
-  "ap_name": "Shell 2 Core with Emma - Ration (Electrical room)",
+  "ap_name": "Shell 2 Core with Emma - Electrical room 4",
   "vanilla_item": "Ration",
   "spawn_id": 39283198,
   "x": -500,
@@ -5360,7 +5360,7 @@
  {
   "stage": "w20a",
   "spawn": "BottomRightConveyer",
-  "ap_name": "Strut E Parcel Room - PSG1-T Ammo (Bottom right conveyer)",
+  "ap_name": "Strut E Parcel Room - Bottom right conveyer",
   "vanilla_item": "Psg1tAmmo",
   "spawn_id": 27558808,
   "x": -10036,
@@ -5384,7 +5384,7 @@
  {
   "stage": "w20a",
   "spawn": "UnderTopsideConveyerBelt",
-  "ap_name": "Strut E Parcel Room - Stinger Ammo (Under topside conveyer belt)",
+  "ap_name": "Strut E Parcel Room - Under topside conveyer belt",
   "vanilla_item": "StingerAmmo",
   "spawn_id": 28431593,
   "x": -15536,
@@ -5408,7 +5408,7 @@
  {
   "stage": "w20a",
   "spawn": "Level5DoorRoom",
-  "ap_name": "Strut E Parcel Room - Digital Camera (Level 5 door room)",
+  "ap_name": "Strut E Parcel Room - Level 5 door room",
   "vanilla_item": "DigitalCamera",
   "spawn_id": 14326934,
   "x": -23036,
@@ -5432,7 +5432,7 @@
  {
   "stage": "w20a",
   "spawn": "PerimeterAccessRoom",
-  "ap_name": "Strut E Parcel Room - SOCOM Ammo (Perimeter access room)",
+  "ap_name": "Strut E Parcel Room - Perimeter access room",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 59470267,
   "x": -12536,
@@ -5454,7 +5454,7 @@
  {
   "stage": "w21b",
   "spawn": "NearStrutF",
-  "ap_name": "EF Connecting Bridge (Return) - Chaff Grenade (Near strut F)",
+  "ap_name": "EF Connecting Bridge (Return) - Near strut F",
   "vanilla_item": "Chaff",
   "spawn_id": 23470795,
   "x": -7286,
@@ -5476,7 +5476,7 @@
  {
   "stage": "w28a",
   "spawn": "SewageTreatment",
-  "ap_name": "Sewage Treatment - SOCOM Ammo (Sewage treatment)",
+  "ap_name": "Sewage Treatment - Right side",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 9138619,
   "x": -8786,
@@ -5498,7 +5498,7 @@
  {
   "stage": "w41a",
   "spawn": "TortureRoom",
-  "ap_name": "Arsenal Stomach - Ration (Torture room)",
+  "ap_name": "Arsenal Stomach - Torture room 1",
   "vanilla_item": "Ration",
   "spawn_id": 22505982,
   "x": -5250,
@@ -5520,7 +5520,7 @@
  {
   "stage": "w42a",
   "spawn": "LeftCatwalk",
-  "ap_name": "Arsenal Jejunum - Box (Left catwalk)",
+  "ap_name": "Arsenal Jejunum - Left catwalk",
   "vanilla_item": "Pentazemin",
   "spawn_id": 28243720,
   "x": 0,
@@ -5542,7 +5542,7 @@
  {
   "stage": "w42a",
   "spawn": "BackLeftMainArea",
-  "ap_name": "Arsenal Jejunum - Cold Medicine (Back left main area)",
+  "ap_name": "Arsenal Jejunum - Back left main area",
   "vanilla_item": "Pentazemin",
   "spawn_id": 30507029,
   "x": 9500,
@@ -5564,7 +5564,7 @@
  {
   "stage": "w42a",
   "spawn": "RightsideMainArea",
-  "ap_name": "Arsenal Jejunum - Ration (Rightside main area)",
+  "ap_name": "Arsenal Jejunum - Rightside main area",
   "vanilla_item": "Ration",
   "spawn_id": 22505982,
   "x": 17750,
@@ -5586,7 +5586,7 @@
  {
   "stage": "w43a",
   "spawn": "BackOfHallway",
-  "ap_name": "Arsenal Ascending Colon - Ration (Back of hallway)",
+  "ap_name": "Arsenal Ascending Colon - Back of hallway",
   "vanilla_item": "Ration",
   "spawn_id": 22505982,
   "x": -31286,
@@ -5608,7 +5608,7 @@
  {
   "stage": "w45a",
   "spawn": "EntryRoom",
-  "ap_name": "Arsenal Sigmoid Colon - Ration (Entry room)",
+  "ap_name": "Arsenal Sigmoid Colon - Entry room",
   "vanilla_item": "Ration",
   "spawn_id": 22505982,
   "x": 2500,
@@ -5630,7 +5630,7 @@
  {
   "stage": "w11a",
   "spawn": "StoryRation",
-  "ap_name": "Strut A SeaDock - Ration (Story)",
+  "ap_name": "Strut A SeaDock - Left side ration",
   "vanilla_item": "Ration",
   "spawn_id": 56060414,
   "x": -5500,
@@ -5652,7 +5652,7 @@
  {
   "stage": "w11b",
   "spawn": "LateRation",
-  "ap_name": "Strut A SeaDock - Ration (late)",
+  "ap_name": "Strut A SeaDock (Bomb Defusal) - Left side",
   "vanilla_item": "Ration",
   "spawn_id": 72837630,
   "x": -5500,
@@ -5674,7 +5674,7 @@
  {
   "stage": "w11b",
   "spawn": "LateSocomAmmo1",
-  "ap_name": "Strut A SeaDock - SOCOM Ammo (late 1)",
+  "ap_name": "Strut A SeaDock (Bomb Defusal) - Right side",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 25915835,
   "x": 500,
@@ -5696,7 +5696,7 @@
  {
   "stage": "w11b",
   "spawn": "LateSocomAmmo2",
-  "ap_name": "Strut A SeaDock - SOCOM Ammo (late 2)",
+  "ap_name": "Strut A SeaDock (Bomb Defusal) - Middle",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 42693051,
   "x": 5500,
@@ -5718,7 +5718,7 @@
  {
   "stage": "w25a",
   "spawn": "HarrierStinger",
-  "ap_name": "Shell 1-2 Connecting Bridge - Stinger",
+  "ap_name": "Shell 1-2 Connecting Bridge - Start of fight drop",
   "vanilla_item": "Stinger",
   "spawn_id": 15789166,
   "x": 2125,
@@ -5821,7 +5821,7 @@
  {
   "stage": "w11b",
   "spawn": "Locker",
-  "ap_name": "Strut A SeaDock - Ration (Locker)",
+  "ap_name": "Strut A SeaDock - Locker",
   "vanilla_item": "Ration",
   "spawn_id": 22505982,
   "x": -15750,
@@ -5844,7 +5844,7 @@
  {
   "stage": "w11b",
   "spawn": "RightSideAlcove",
-  "ap_name": "Strut A SeaDock - Ration (Right side alcove)",
+  "ap_name": "Strut A SeaDock - Right side alcove",
   "vanilla_item": "Ration",
   "spawn_id": 39283198,
   "x": -3750,
@@ -5867,7 +5867,7 @@
  {
   "stage": "w11b",
   "spawn": "Pool",
-  "ap_name": "Strut A SeaDock - Thermal Goggles (Pool)",
+  "ap_name": "Strut A SeaDock - In the pool",
   "vanilla_item": "Thermals",
   "spawn_id": 3393341,
   "x": -5500,
@@ -5892,7 +5892,7 @@
  {
   "stage": "w11c",
   "spawn": "LateRation",
-  "ap_name": "Strut A SeaDock - Ration (late)",
+  "ap_name": "Strut A SeaDock (Bomb Defusal) - Left side",
   "vanilla_item": "Ration",
   "spawn_id": 72837630,
   "x": -5500,
@@ -5915,7 +5915,7 @@
  {
   "stage": "w11c",
   "spawn": "LateSocomAmmo1",
-  "ap_name": "Strut A SeaDock - SOCOM Ammo (late 1)",
+  "ap_name": "Strut A SeaDock (Bomb Defusal) - Right side",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 25915835,
   "x": 500,
@@ -5938,7 +5938,7 @@
  {
   "stage": "w11c",
   "spawn": "LateSocomAmmo2",
-  "ap_name": "Strut A SeaDock - SOCOM Ammo (late 2)",
+  "ap_name": "Strut A SeaDock (Bomb Defusal) - Middle",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 42693051,
   "x": 5500,
@@ -5961,7 +5961,7 @@
  {
   "stage": "w12c",
   "spawn": "Boxes",
-  "ap_name": "Strut A Roof - Bandage (Boxes)",
+  "ap_name": "Strut A Roof - Boxes",
   "vanilla_item": "Bandage",
   "spawn_id": 21973410,
   "x": 3000,
@@ -5984,7 +5984,7 @@
  {
   "stage": "w12c",
   "spawn": "RightCage",
-  "ap_name": "Strut A Roof - Chaff Grenade (Right cage)",
+  "ap_name": "Strut A Roof - Right cage",
   "vanilla_item": "Chaff",
   "spawn_id": 23470795,
   "x": 6000,
@@ -6007,7 +6007,7 @@
  {
   "stage": "w12c",
   "spawn": "BottomLeft",
-  "ap_name": "Strut A Roof - M9 Ammo (Bottom left)",
+  "ap_name": "Strut A Roof - Bottom left",
   "vanilla_item": "M9Ammo",
   "spawn_id": 33160965,
   "x": -8000,
@@ -6056,7 +6056,7 @@
  {
   "stage": "w15b",
   "spawn": "BrokenBridge",
-  "ap_name": "BC Connecting Bridge - Chaff Grenade (Broken bridge)",
+  "ap_name": "BC Connecting Bridge - Broken bridge",
   "vanilla_item": "Chaff",
   "spawn_id": 23470795,
   "x": 17786,
@@ -6079,7 +6079,7 @@
  {
   "stage": "w16b",
   "spawn": "LadiesRoom1",
-  "ap_name": "Strut C Dining Hall - M9 Ammo (Ladies room)",
+  "ap_name": "Strut C Dining Hall - Ladies room 1",
   "vanilla_item": "M9Ammo",
   "spawn_id": 33160965,
   "x": 21786,
@@ -6102,7 +6102,7 @@
  {
   "stage": "w16b",
   "spawn": "MensRoom",
-  "ap_name": "Strut C Dining Hall - SOCOM Ammo (Mens room)",
+  "ap_name": "Strut C Dining Hall - Mens room",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 29821089,
   "x": 5036,
@@ -6125,7 +6125,7 @@
  {
   "stage": "w16b",
   "spawn": "LadiesRoom2",
-  "ap_name": "Strut C Dining Hall - Pentazemin (Ladies room)",
+  "ap_name": "Strut C Dining Hall - Ladies room 2",
   "vanilla_item": "Pentazemin",
   "spawn_id": 24324971,
   "x": 18411,
@@ -6148,7 +6148,7 @@
  {
   "stage": "w16b",
   "spawn": "DiningRoom",
-  "ap_name": "Strut C Dining Hall - Ration (Dining room)",
+  "ap_name": "Strut C Dining Hall - Dining room",
   "vanilla_item": "Ration",
   "spawn_id": 22505982,
   "x": 5286,
@@ -6171,7 +6171,7 @@
  {
   "stage": "w16b",
   "spawn": "PantryRoom",
-  "ap_name": "Strut C Dining Hall - Sensor B (Pantry room)",
+  "ap_name": "Strut C Dining Hall - Pantry room",
   "vanilla_item": "SensorB",
   "spawn_id": 17034061,
   "x": 17286,
@@ -6197,7 +6197,7 @@
  {
   "stage": "w20c",
   "spawn": "RoofBottomLeftRacks",
-  "ap_name": "Strut E Heliport - Box 3 (Roof bottom left racks)",
+  "ap_name": "Strut E Heliport - Roof bottom left racks",
   "vanilla_item": "Box3",
   "spawn_id": 24701880,
   "x": 0,
@@ -6220,7 +6220,7 @@
  {
   "stage": "w20d",
   "spawn": "RoofBottomLeftRacks",
-  "ap_name": "Strut E Heliport - Box 3 (Roof bottom left racks)",
+  "ap_name": "Strut E Heliport - Roof bottom left racks",
   "vanilla_item": "Box3",
   "spawn_id": 24701880,
   "x": 0,
@@ -6243,7 +6243,7 @@
  {
   "stage": "w20c",
   "spawn": "LowerLevelSleepingGuard",
-  "ap_name": "Strut E Heliport - Claymore (Lower level sleeping guard)",
+  "ap_name": "Strut E Heliport - Lower level sleeping guard",
   "vanilla_item": "Claymore",
   "spawn_id": 32145835,
   "x": -23536,
@@ -6268,7 +6268,7 @@
  {
   "stage": "w20d",
   "spawn": "LowerLevelSleepingGuard",
-  "ap_name": "Strut E Heliport - Claymore (Lower level sleeping guard)",
+  "ap_name": "Strut E Heliport - Lower level sleeping guard",
   "vanilla_item": "Claymore",
   "spawn_id": 32145835,
   "x": -23536,
@@ -6293,7 +6293,7 @@
  {
   "stage": "w20c",
   "spawn": "TopOfStairs",
-  "ap_name": "Strut E Heliport - SOCOM Ammo (Top of stairs)",
+  "ap_name": "Strut E Heliport - Top of stairs",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 80152737,
   "x": -6536,
@@ -6318,7 +6318,7 @@
  {
   "stage": "w20d",
   "spawn": "TopOfStairs",
-  "ap_name": "Strut E Heliport - SOCOM Ammo (Top of stairs)",
+  "ap_name": "Strut E Heliport - Top of stairs",
   "vanilla_item": "SocomAmmo",
   "spawn_id": 80152737,
   "x": -6536,
@@ -6343,7 +6343,7 @@
  {
   "stage": "w20c",
   "spawn": "LeftsideCrates",
-  "ap_name": "Strut E Heliport - Stun Grenade (Leftside crates)",
+  "ap_name": "Strut E Heliport - Leftside crates",
   "vanilla_item": "Stun",
   "spawn_id": 31822568,
   "x": -18536,
@@ -6368,7 +6368,7 @@
  {
   "stage": "w20d",
   "spawn": "LeftsideCrates",
-  "ap_name": "Strut E Heliport - Stun Grenade (Leftside crates)",
+  "ap_name": "Strut E Heliport - Leftside crates",
   "vanilla_item": "Stun",
   "spawn_id": 31822568,
   "x": -18536,
@@ -6393,7 +6393,7 @@
  {
   "stage": "w21b",
   "spawn": "NearShell1Core",
-  "ap_name": "EF Connecting Bridge - AKS-74u Ammo (Near shell 1 core)",
+  "ap_name": "EF Connecting Bridge - Near shell 1 core",
   "vanilla_item": "Aks74uAmmo",
   "spawn_id": 23381624,
   "x": 23000,
@@ -6416,7 +6416,7 @@
  {
   "stage": "w23b",
   "spawn": "BottomBridgeLeftSide",
-  "ap_name": "FA Connecting Bridge - Chaff Grenade (Bottom bridge)",
+  "ap_name": "FA Connecting Bridge - Bottom bridge",
   "vanilla_item": "Chaff",
   "spawn_id": 23470795,
   "x": -13000,
@@ -6439,7 +6439,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Tanker Start - M9",
+  "ap_name": "Tanker Start - Starting Item 1",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6451,7 +6451,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Tanker Start - Camera",
+  "ap_name": "Tanker Start - Starting Item 2",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6463,7 +6463,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Tanker Start - Cigs",
+  "ap_name": "Tanker Start - Starting Item 3",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6475,7 +6475,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Tanker Start - AP Sensor",
+  "ap_name": "Tanker Start - Starting Item 4",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6487,7 +6487,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Navigational Deck - Olga (USP)",
+  "ap_name": "Navigational Deck - Olga Reward",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6499,7 +6499,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Plant Start - AP Sensor",
+  "ap_name": "Plant Start - Starting Item 1",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6511,7 +6511,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Plant Start - Binoculars",
+  "ap_name": "Plant Start - Starting Item 2",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6523,7 +6523,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Strut B Transformer Room - Pliskin SOCOM",
+  "ap_name": "Strut B Transformer Room - Pliskin Item Grant",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6535,7 +6535,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Strut C Dining Hall - Stillman Coolant",
+  "ap_name": "Strut C Dining Hall - Stillman Item Grant 1",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6547,7 +6547,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Strut C Dining Hall - Stillman Sensor A",
+  "ap_name": "Strut C Dining Hall - Stillman Item Grant 2",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6559,7 +6559,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Strut C Dining Hall - Stillman Progressive Card",
+  "ap_name": "Strut C Dining Hall - Stillman Item Grant 3",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6571,7 +6571,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Strut E Heliport - B.D.U.",
+  "ap_name": "Strut E Heliport - Fatman Defeated Item Grant 1",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6583,7 +6583,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Strut E Heliport - Phone",
+  "ap_name": "Strut E Heliport - Fatman Defeated Item Grant 2",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6595,7 +6595,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Strut E Heliport - Progressive Card",
+  "ap_name": "Strut E Heliport - Fatman Defeated Item Grant 3",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6607,7 +6607,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Shell 1 Core Hostage Room - Progressive Card",
+  "ap_name": "Shell 1 Core Hostage Room - Ames Item Grant",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6619,7 +6619,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Shell 2 Core - M.O. Disc",
+  "ap_name": "Shell 2 Core - President Item Grant 1",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6631,7 +6631,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Shell 2 Core - Progressive Card",
+  "ap_name": "Shell 2 Core - President Item Grant 2",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6643,7 +6643,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "KL Connecting Bridge with Emma - Progressive Card",
+  "ap_name": "KL Connecting Bridge with Emma - KL Card Scene",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6655,7 +6655,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Strut A SeaDock - Fortune (Reward)",
+  "ap_name": "Strut A SeaDock (Bomb Defusal) - Fortune Defeated (Reward)",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6667,7 +6667,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Strut E Heliport - Fatman (Reward)",
+  "ap_name": "Strut E Heliport - Fatman Defeated (Reward)",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6679,7 +6679,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Shell 1-2 Connecting Bridge - Harrier (Reward)",
+  "ap_name": "Shell 1-2 Connecting Bridge - Harrier Defeated (Reward)",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6691,7 +6691,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Navigational Deck - Olga (Reward)",
+  "ap_name": "Navigational Deck - Olga Defeated (Reward)",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6703,7 +6703,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Shell 1 Core Hostage Room - Ames (Reward)",
+  "ap_name": "Shell 1 Core Hostage Room - Ames Found (Reward)",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6715,7 +6715,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Shell 2 Filtration Chamber 2 - Vamp (Reward)",
+  "ap_name": "Shell 2 Filtration Chamber 2 - Vamp Defeated (Reward)",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6727,7 +6727,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Strut L Sniping - Vamp (Reward)",
+  "ap_name": "Strut L Sniping - Vamp Defeated (Reward)",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6739,7 +6739,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Arsenal Gear - RAY Fight (Reward)",
+  "ap_name": "Arsenal Gear - RAY Fight Defeated (Reward)",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",
@@ -6751,7 +6751,7 @@
  {
   "stage": null,
   "spawn": null,
-  "ap_name": "Shell 2 Core - President (Reward)",
+  "ap_name": "Shell 2 Core - President Found (Reward)",
   "vanilla_item": null,
   "field": null,
   "status": "non-spawn",

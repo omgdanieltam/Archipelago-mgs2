@@ -73,8 +73,10 @@ import struct
 
 try:                                    # as worlds.mgs2.client (Launcher / installed .apworld)
     from . import gcxpatch as g
+    from . import looks
 except ImportError:                     # as a script from a checkout
     import gcxpatch as g
+    import looks
 
 DEFAULT_INSTALL = r"C:\Program Files (x86)\Steam\steamapps\common\MGS2"
 GAME_EXE = "METAL GEAR SOLID2.exe"
@@ -103,7 +105,8 @@ def read_resource(name: str) -> bytes:
 # What the patched scripts are built from. index.txt records a hash of these, so the client
 # can tell when the installed scripts came from another version of the apworld (2026-12-06:
 # Phase 2 was tested with scripts from before it, and Olga's reward never came).
-PATCH_INPUTS = ("ap_patch.py", "gcxpatch.py", "spawn_fields.json")
+PATCH_INPUTS = ("ap_patch.py", "gcxpatch.py", "spawn_fields.json", "looks.py",
+                *(f"{looks.ART_DIR}/{name}.ctxr" for name in sorted(looks.PLATES)))
 STAMP_PREFIX = "# built from "
 
 
@@ -317,7 +320,7 @@ REASSIGN_CALLS = {
 INLINE_SPAWNS = {
     # positions: the actor's own 'p' param (x, height, y), as there's no spawn call to read.
     "w41a": [{"spawn": "ColdMedicine", "spawn_id": 0x1D18015, "flag": 0x988, "vanilla_item": "ColdMeds",
-              "ap_name": "Arsenal Stomach - Cold Medicine (Torture room)", "positions": [[2500, 200, -7200]]}],
+              "ap_name": "Arsenal Stomach - Torture room 2", "positions": [[2500, 200, -7200]]}],
 }
 
 # Spots that never appear on a Normal new game (TASKS.md §1.16; Plant from NORMAL_LOCATIONS.md).
@@ -360,66 +363,66 @@ CIGARETTES, SENSOR_A, BDU, PHONE, MO_DISC, CARD = 17, 10, 6, 20, 34, 18
 REWARDS: dict[str, tuple[dict[str, list[tuple[bytes, int]]], bool]] = {
     # Olga leaves you the USP: that's the "Olga (USP)" location. The boss reward,
     # "Olga (Reward)", is set where she's beaten (EVENT_FLAGS).
-    "Navigational Deck - Olga (USP)": ({
+    "Navigational Deck - Olga Reward": ({
         "w00c": [(assign(SNAKE_WEAPONS, 36, 2, 0), 1)],                # USP = 0 (owned, empty)
     }, False),
-    "Strut B Transformer Room - Pliskin SOCOM": ({
+    "Strut B Transformer Room - Pliskin Item Grant": ({
         "d010p01": [(assign(RAIDEN_WEAPONS, 36, SOCOM, 13), 1)],
         "w14a": [(assign(RAIDEN_WEAPONS, 36, SOCOM, 13), 2),
                  (assign(RAIDEN_ITEMS, 48, CIGARETTES, 1), 2)],       # Cigarettes come from AP too
     }, False),
-    "Strut C Dining Hall - Stillman Coolant": ({
+    "Strut C Dining Hall - Stillman Item Grant 1": ({
         "w16a": [(assign(RAIDEN_WEAPONS, 36, COOLANT, 1), 1)],
         "w16b": [(assign(RAIDEN_WEAPONS, 36, COOLANT, 1), 1)],
     }, False),
-    "Strut C Dining Hall - Stillman Sensor A": ({
+    "Strut C Dining Hall - Stillman Item Grant 2": ({
         "w16a": [(assign(RAIDEN_ITEMS, 48, SENSOR_A, 1), 1)],
         "w16b": [(assign(RAIDEN_ITEMS, 48, SENSOR_A, 1), 1)],
     }, False),
-    "Strut E Heliport - B.D.U.": ({
+    "Strut E Heliport - Fatman Defeated Item Grant 1": ({
         stage: [(assign(RAIDEN_ITEMS, 48, BDU, 1), 1)] for stage in ("w20b", "w20c", "w20d")
     }, False),
-    "Strut E Heliport - Phone": ({
+    "Strut E Heliport - Fatman Defeated Item Grant 2": ({
         **{stage: [(assign(RAIDEN_ITEMS, 48, PHONE, 1), 1)] for stage in ("w20b", "w20c", "w20d")},
         "d021p01": [(assign(RAIDEN_ITEMS, 48, PHONE, 1), 1)],
     }, False),
-    "Shell 2 Core - M.O. Disc": ({
+    "Shell 2 Core - President Item Grant 1": ({
         "w31a": [(assign(RAIDEN_ITEMS, 48, MO_DISC, 1), 1)],
     }, False),
     # Card level = count of item slot 18; each card reward sets the level outright.
-    "Strut C Dining Hall - Stillman Progressive Card": ({
+    "Strut C Dining Hall - Stillman Item Grant 3": ({
         "w16a": [(assign(RAIDEN_ITEMS, 48, CARD, 1), 1)],
         "w16b": [(assign(RAIDEN_ITEMS, 48, CARD, 1), 1)],
     }, False),
-    "Strut E Heliport - Progressive Card": ({
+    "Strut E Heliport - Fatman Defeated Item Grant 3": ({
         stage: [(assign(RAIDEN_ITEMS, 48, CARD, 2), 1)] for stage in ("w20b", "w20c", "w20d")
     }, False),
-    "Shell 1 Core Hostage Room - Progressive Card": ({
+    "Shell 1 Core Hostage Room - Ames Item Grant": ({
         "w24b": [(assign(RAIDEN_ITEMS, 48, CARD, 3), 1)],             # Ames, story 0xB0-0xB2
     }, False),
-    "Shell 2 Core - Progressive Card": ({
+    "Shell 2 Core - President Item Grant 2": ({
         "w31a": [(assign(RAIDEN_ITEMS, 48, CARD, 4), 1)],
     }, False),
     # The scene ends behind a Level 5 door, so it now waits until you hold Card 5
     # (gate_kl_scene below) and gives nothing itself (2026-12-03).
-    "KL Connecting Bridge with Emma - Progressive Card": ({
+    "KL Connecting Bridge with Emma - KL Card Scene": ({
         "w25d": [(assign(RAIDEN_ITEMS, 48, CARD, 5), 1)],
     }, False),
 }
 # The stage a reward's check belongs to (the client reads it only in a save of that chapter).
 REWARD_STAGE = {
-    "Navigational Deck - Olga (USP)": "w00c",
-    "Strut B Transformer Room - Pliskin SOCOM": "w14a",
-    "Strut C Dining Hall - Stillman Coolant": "w16a",
-    "Strut C Dining Hall - Stillman Sensor A": "w16a",
-    "Strut E Heliport - B.D.U.": "w20b",
-    "Strut E Heliport - Phone": "w20b",
-    "Shell 2 Core - M.O. Disc": "w31a",
-    "Strut C Dining Hall - Stillman Progressive Card": "w16a",
-    "Strut E Heliport - Progressive Card": "w20b",
-    "Shell 1 Core Hostage Room - Progressive Card": "w24b",
-    "Shell 2 Core - Progressive Card": "w31a",
-    "KL Connecting Bridge with Emma - Progressive Card": "w25d",
+    "Navigational Deck - Olga Reward": "w00c",
+    "Strut B Transformer Room - Pliskin Item Grant": "w14a",
+    "Strut C Dining Hall - Stillman Item Grant 1": "w16a",
+    "Strut C Dining Hall - Stillman Item Grant 2": "w16a",
+    "Strut E Heliport - Fatman Defeated Item Grant 1": "w20b",
+    "Strut E Heliport - Fatman Defeated Item Grant 2": "w20b",
+    "Shell 2 Core - President Item Grant 1": "w31a",
+    "Strut C Dining Hall - Stillman Item Grant 3": "w16a",
+    "Strut E Heliport - Fatman Defeated Item Grant 3": "w20b",
+    "Shell 1 Core Hostage Room - Ames Item Grant": "w24b",
+    "Shell 2 Core - President Item Grant 2": "w31a",
+    "KL Connecting Bridge with Emma - KL Card Scene": "w25d",
 }
 
 # Boss and story events (2026-12-05): location -> (stage, proc). The location's flag is set
@@ -428,12 +431,12 @@ REWARD_STAGE = {
 # a defeat with the client closed still counts. Found in the decompiled scripts; details in
 # APWORLD_PENDING.md "Phase 2 research". w32b runs w32a's script.
 EVENT_FLAGS: dict[str, tuple[str, int]] = {
-    "Strut A SeaDock - Fortune (Reward)": ("w11c", 0xAD2C8B),         # fight over (story 0x71/0x73)
-    "Strut E Heliport - Fatman (Reward)": ("w20c", 0xE8F394),         # Fatman's end: d021p01, story 0x77
-    "Shell 1-2 Connecting Bridge - Harrier (Reward)": ("w25a", 0xD58C32),   # Harrier's death: d046p01
-    "Shell 2 Filtration Chamber 2 - Vamp (Reward)": ("w31c", 0x7C5809),     # Vamp's defeat callback
-    "Strut L Sniping - Vamp (Reward)": ("w32a", 0x17D1B6),            # sniping Vamp down (story 0x13E)
-    "Arsenal Gear - RAY Fight (Reward)": ("w46a", 0xB5FCE3),          # all RAYs down: d080p01
+    "Strut A SeaDock (Bomb Defusal) - Fortune Defeated (Reward)": ("w11c", 0xAD2C8B),         # fight over (story 0x71/0x73)
+    "Strut E Heliport - Fatman Defeated (Reward)": ("w20c", 0xE8F394),         # Fatman's end: d021p01, story 0x77
+    "Shell 1-2 Connecting Bridge - Harrier Defeated (Reward)": ("w25a", 0xD58C32),   # Harrier's death: d046p01
+    "Shell 2 Filtration Chamber 2 - Vamp Defeated (Reward)": ("w31c", 0x7C5809),     # Vamp's defeat callback
+    "Strut L Sniping - Vamp Defeated (Reward)": ("w32a", 0x17D1B6),            # sniping Vamp down (story 0x13E)
+    "Arsenal Gear - RAY Fight Defeated (Reward)": ("w46a", 0xB5FCE3),          # all RAYs down: d080p01
 }
 # Flags set together with another reward's, so an event's checks arrive at once instead of
 # the reward first and its gift scenes later (user's request, 2026-12-06). Each gift only
@@ -441,9 +444,9 @@ EVENT_FLAGS: dict[str, tuple[str, int]] = {
 # gives his Card after his scenes (w24b, story 0xB0), the President ends with the M.O. Disc.
 # Their own event points (w00b proc 0xE5EE1F, w24c proc 0x9CC592) are in the Phase 2 notes.
 ALSO_FLAGS: dict[str, list[str]] = {
-    "Navigational Deck - Olga (USP)": ["Navigational Deck - Olga (Reward)"],
-    "Shell 1 Core Hostage Room - Progressive Card": ["Shell 1 Core Hostage Room - Ames (Reward)"],
-    "Shell 2 Core - M.O. Disc": ["Shell 2 Core - President (Reward)"],
+    "Navigational Deck - Olga Reward": ["Navigational Deck - Olga Defeated (Reward)"],
+    "Shell 1 Core Hostage Room - Ames Item Grant": ["Shell 1 Core Hostage Room - Ames Found (Reward)"],
+    "Shell 2 Core - President Item Grant 1": ["Shell 2 Core - President Found (Reward)"],
 }
 REWARD_STAGE.update({name: stage for name, (stage, _) in EVENT_FLAGS.items()})
 REWARD_STAGE.update({also: REWARD_STAGE[gift] for gift, names in ALSO_FLAGS.items() for also in names})
@@ -1164,6 +1167,24 @@ def write_plugin_scripts(install: str, built: dict[str, bytes], originals: dict[
     return f"Wrote {len(built)} patched stage scripts for the plugin to {folder} (game files untouched)."
 
 
+def install_looks(install: str, stages) -> str:
+    """Add the pickup looks (looks.py) to every area with pickups. Returns a note for the
+    player. Never stops the patch: without them the pickups keep their vanilla looks."""
+    if not looks.loader_present(os.path.join(install, MGSHDFIX_ASI)):
+        looks.remove(install)
+        return ("This MGSHDFix is too old to show what each pickup holds, so pickups keep their normal looks: "
+                "update MGSHDFix and type /patch again to get them.")
+    try:
+        count = looks.install(install, stages, lambda name: read_resource(f"{looks.ART_DIR}/{name}"))
+    except (looks.LooksError, OSError, ValueError, KeyError, IndexError, struct.error) as e:
+        try:
+            looks.remove(install)
+        except OSError:
+            pass
+        return f"Couldn't add the pickup looks ({e}); pickups keep their normal looks."
+    return f"Added the pickup looks to {count} areas."
+
+
 def run(mode: str, install: str, write_manifest: bool = True, out=print) -> str:
     """mode: "apply" (patched scripts for the ASI plugin, which swaps them in as each stage
     loads; game files are left original, and any the old on-disk /patch rewrote are put
@@ -1192,6 +1213,7 @@ def run(mode: str, install: str, write_manifest: bool = True, out=print) -> str:
         removed = os.path.isdir(folder)
         if removed:
             shutil.rmtree(folder)
+        looks.remove(install)
         return ("Removed the plugin's patched scripts" if removed else "No plugin scripts to remove") + \
             (f"; restored {restored} stage files patched the old way." if restored else ".") + \
             " MGS2 now plays unpatched."
@@ -1260,6 +1282,7 @@ def run(mode: str, install: str, write_manifest: bool = True, out=print) -> str:
         return f"Dry run: {len(built)} stage files built, nothing written to the game."
     summary = write_plugin_scripts(install, built, originals)
     summary += " " + install_plugin(install)
+    summary += " " + install_looks(install, {s for s, rows in load_rows().items() if rows} | set(INLINE_SPAWNS))
     try:
         note = enable_ending_skip(install)
     except (OSError, UnicodeDecodeError) as e:      # not worth failing the patch over

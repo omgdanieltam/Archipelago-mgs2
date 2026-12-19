@@ -4,7 +4,7 @@
 // (little-endian; keep in sync with worlds/mgs2/client/plugin_link.py):
 //
 //   0   char[8]  magic "MGS2APL\0"
-//   8   u32      layout version (5)
+//   8   u32      layout version (6)
 //   12  u32      client heartbeat, bumped on every client poll (~4 times a second)
 //   16  u32      connection state: 0 not connected, 1 connected, 2 connected but the
 //                seed's apworld version doesn't match (the client won't touch the game),
@@ -51,6 +51,8 @@
 //         (0 empty), u32 original script CRC of the shortcut's cutscene stage, then the
 //         varbuf image (0x1C00 bytes) and its mask (0x380: bit i of byte i / 8 = copy byte
 //         i). The plugin copies it as that script loads (shortcuts.cpp).
+//   57344 pickup looks (client): u32 generation, u32 count, then 16-byte entries: u32
+//         location flag, u32 hashes of the box, shadow and label models (pickups.cpp).
 //
 // The plugin only reads the client fields; a read that straddles a client write (sequence
 // odd, or changed during the copy) is dropped and the last good one kept.
@@ -73,7 +75,7 @@ namespace {
 constexpr wchar_t kName[] = L"Local\\MGS2Archipelago";
 constexpr DWORD kSize = 65536;
 constexpr char kMagic[8] = {'M', 'G', 'S', '2', 'A', 'P', 'L', '\0'};
-constexpr std::uint32_t kLayout = 5;
+constexpr std::uint32_t kLayout = 6;
 constexpr ULONGLONG kClientTimeoutMs = 3000;
 
 constexpr std::size_t kHeartbeat = 12, kConnected = 16, kSequence = 20, kClientVersion = 24, kSlot = 56,
@@ -86,6 +88,7 @@ constexpr std::size_t kShortcuts = 220, kShortcutsSeed = 224, kShortcutArmed = 2
 constexpr std::size_t kFeedGroups = 236;
 constexpr std::size_t kSnapshot = 49152, kSnapshotImage = 0x1C00, kSnapshotMask = 0x380;
 constexpr std::size_t kNamesGeneration = 8192, kNamesCount = 8196, kNames = 8200, kNameEntry = 48, kMaxNames = 500;
+constexpr std::size_t kLooks = 57344, kLookEntry = 16, kMaxLooks = 500;
 
 volatile std::uint8_t* g_block = nullptr;
 
@@ -237,6 +240,32 @@ const char* pickup_name(std::uint16_t flag) {
     }
     const auto it = g_names.find(flag);
     return it == g_names.end() ? nullptr : it->second;
+}
+
+bool pickup_look(std::uint16_t flag, Look& out) {
+    static std::uint32_t known = 0xFFFFFFFF;
+    static std::map<std::uint16_t, Look> looks;
+    if (!g_block) return false;
+    std::lock_guard lock(g_names_mutex);
+    const auto seq_before = read_u32(kSequence);
+    const auto generation = read_u32(kLooks);
+    if (generation != known && !(seq_before & 1)) {
+        std::map<std::uint16_t, Look> fresh;
+        const auto count = read_u32(kLooks + 4);
+        for (std::uint32_t i = 0; i < count && i < kMaxLooks; ++i) {
+            const std::size_t at = kLooks + 8 + i * kLookEntry;
+            fresh[static_cast<std::uint16_t>(read_u32(at))] = {read_u32(at + 4), read_u32(at + 8), read_u32(at + 12)};
+        }
+        if (read_u32(kSequence) == seq_before) {  // not torn by a client write
+            looks = std::move(fresh);
+            known = generation;
+            LOG("link: %zu pickup looks from the client", looks.size());
+        }
+    }
+    const auto it = looks.find(flag);
+    if (it == looks.end()) return false;
+    out = it->second;
+    return true;
 }
 
 std::uint32_t seed_fingerprint() {

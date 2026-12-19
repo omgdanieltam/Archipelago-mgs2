@@ -12,6 +12,10 @@ except a short notice at startup, and a warning while the MGS2 Archipelago Clien
 - Stage scripts patched in memory as each area loads (`src/scripts.cpp`); the game's files
   are never changed.
 
+- Pickups look like the item they hold (`src/pickups.cpp`): as one spawns, its box, shadow and
+  label are swapped for the ones the client gives for its location, if the area has loaded all
+  three; otherwise it keeps its own. `/patch` adds the models to every area
+  (`worlds/mgs2/client/looks.py`), through list files that MGSHDFix appends to the game's.
 - New Game menu: the story screen offers only Tanker and Plant, and the difficulty screen
   only Normal (`src/menu.cpp`).
 - A small status label in the bottom-left, at all times (`src/overlay.cpp`): the client's
@@ -37,6 +41,7 @@ skip_dogtags=1   ; skip the "2001 / 2002 DOG TAGS" screen; always 2001
 patch=1          ; patch stage scripts in memory (off = always vanilla)
 [pickups]
 exact_names=1    ; each pickup shows its item's name (needs the client connected)
+item_looks=1     ; each pickup looks like its item (needs the client connected)
 [grants]
 in_frame=1       ; items are applied inside the game's frame (off = the client writes them)
 [sound]

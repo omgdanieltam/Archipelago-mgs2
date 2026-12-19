@@ -32,6 +32,13 @@
 // markers do spawn then; picking one up again gives nothing twice, and the client says so
 // in the item feed.
 //
+// Item looks (install_looks, 0.4.0): the same setup reads the pickup's three models first:
+// 'k' the box, 's' its shadow, 'l' its label, each a model name's hash it then looks up among
+// the models the area has loaded. If the box isn't there, or a shadow or label it names isn't,
+// the setup fails and there is no pickup at all. So all three of the item's models
+// (link::pickup_look) are looked up before any is swapped in; if one is missing the pickup
+// keeps its vanilla look. /patch adds the models to every area (worlds/mgs2/client/looks.py).
+//
 // MGSHDFix has no patterns in this function (checked 2026-12-02).
 
 #include "pickups.hpp"
@@ -141,6 +148,56 @@ void on_pickup_setup(SafetyHookContext& ctx) {
     if (g_logged++ < 20) LOG("pickups: flag 0x%03X -> %s", flag, name);
 }
 
+// The game's script-parameter and model functions, as the setup itself calls them.
+using FindParam = void* (*)(char name);                             // moves to a parameter; null if absent
+using ReadValue = std::int32_t (*)();                               // the next value there
+using ReadBlock = std::uintptr_t (*)();                             // ... or code block
+using FindModel = void* (*)(std::uint32_t id);                      // a loaded model; null if not loaded
+FindParam g_find_param = nullptr;
+ReadValue g_read_value = nullptr;
+ReadBlock g_read_block = nullptr;
+FindModel g_find_model = nullptr;
+constexpr std::uint32_t kModelType = ('k' - 'a') << 24;             // what the game adds to a model's hash
+
+// The look being given to the actor in setup (the game thread sets up one at a time).
+std::uintptr_t g_look_actor = 0;
+link::Look g_look;
+int g_looks_logged = 0;
+
+bool look_loaded(const link::Look& look) {
+    for (const auto hash : {look.box, look.shadow, look.label})
+        if (!g_find_model(kModelType | hash)) return false;
+    return true;
+}
+
+// After the setup read 'k' (rax), before it looks the model up.
+void on_box_read(SafetyHookContext& ctx) {
+    g_look_actor = 0;
+    if (!g_find_param('i') || g_read_value() != kRazor) return;      // a vanilla pickup, not one of ours
+    if (!g_find_param('x')) return;
+    const int flag = marker_flag(g_read_block());
+    if (flag < 0 || save_problem_name()) return;
+    link::Look look;
+    if (!link::pickup_look(static_cast<std::uint16_t>(flag), look)) return;   // not connected
+    if (!look_loaded(look)) {
+        if (g_looks_logged++ < 20) LOG("pickups: flag 0x%03X keeps its look: a model isn't loaded here", flag);
+        return;
+    }
+    g_look = look;
+    g_look_actor = ctx.rbx;
+    ctx.rax = look.box;
+}
+
+void on_shadow_read(SafetyHookContext& ctx) {
+    if (ctx.rbx == g_look_actor) ctx.rax = g_look.shadow;
+}
+
+void on_label_read(SafetyHookContext& ctx) {
+    if (ctx.rbx != g_look_actor) return;
+    ctx.rax = g_look.label;
+    g_look_actor = 0;
+}
+
 // 1 Tanker (w0Xy), 2 Plant (w1X..w9X), 0 otherwise -- the client's CHAPTER_STAGE.
 std::uint8_t chapter_of(const std::string& stage) {
     if (stage.size() != 4 || stage[0] != 'w' || stage[1] < '0' || stage[1] > '9' || stage[2] < '0' ||
@@ -187,6 +244,35 @@ void install() {
     }
     g_hooks.push_back(std::move(*result));
     LOG("hooked: pickup names at exe+0x%llX", static_cast<unsigned long long>(at + 5 - game::module_base()));
+}
+
+void install_looks() {
+    // mov cl,'k' / ... / call find_param / test / jz / call read_value / [hook] mov edx,'k' /
+    // ... / call make_id / mov ecx,eax / call find_model
+    const auto box = mem::scan("B1 6B 48 89 7C 24 68 E8 ?? ?? ?? ?? 48 85 C0 74 ?? E8 ?? ?? ?? ?? BA 6B 00 00 00 "
+                               "8B C8 8B F8 E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ??", "pickup actor setup (box)");
+    const auto shadow = mem::scan("B1 73 48 89 83 38 02 00 00 E8 ?? ?? ?? ?? 48 85 C0 74 ?? E8 ?? ?? ?? ?? "
+                                  "BA 6B 00 00 00", "pickup actor setup (shadow)");
+    const auto label = mem::scan("48 85 C0 74 3A E8 ?? ?? ?? ?? BA 6B 00 00 00 8B C8 E8 ?? ?? ?? ?? 8B C8 "
+                                 "E8 ?? ?? ?? ?? 48 85 C0 0F 84", "pickup actor setup (label)");
+    const auto callback = mem::scan("B1 78 48 89 B3 A8 00 00 00 89 B3 B0 00 00 00 E8 ?? ?? ?? ?? 48 85 C0 74 ?? "
+                                    "E8 ?? ?? ?? ??", "pickup actor setup (callback read)");
+    if (!box || !shadow || !label || !callback) return;              // pickups keep their vanilla looks
+    g_find_param = reinterpret_cast<FindParam>(mem::rip_target(box + 7, 1, 5));
+    g_read_value = reinterpret_cast<ReadValue>(mem::rip_target(box + 17, 1, 5));
+    g_find_model = reinterpret_cast<FindModel>(mem::rip_target(box + 38, 1, 5));
+    g_read_block = reinterpret_cast<ReadBlock>(mem::rip_target(callback + 25, 1, 5));
+    const std::pair<std::uintptr_t, safetyhook::MidHookFn> sites[] = {
+        {shadow + 24, on_shadow_read}, {label + 10, on_label_read}, {box + 22, on_box_read}};
+    for (const auto& [site, fn] : sites) {                           // the box last: it starts the others
+        auto result = safetyhook::MidHook::create(reinterpret_cast<void*>(site), fn);
+        if (!result) {
+            LOG("hook FAILED: pickup looks (safetyhook error %d)", static_cast<int>(result.error().type));
+            return;
+        }
+        g_hooks.push_back(std::move(*result));
+    }
+    LOG("hooked: pickup looks at exe+0x%llX", static_cast<unsigned long long>(box + 22 - game::module_base()));
 }
 
 }  // namespace pickups

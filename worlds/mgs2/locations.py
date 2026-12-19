@@ -24,6 +24,7 @@ locations_data_table: dict[str, Locations.MGS2LocationData] = {
     **Locations.plant_card_1,
     **Locations.plant_fortune,
     **Locations.plant_fatman,
+    **Locations.plant_ames,
     **Locations.plant_card_2,
     **Locations.plant_shell_1_core_lowers,
     **Locations.plant_arsenal_gear,
@@ -66,12 +67,12 @@ def create_regular_locations(world: MGS2World) -> None:
 
     # Excluded locations
     EXCLUDED_LOCATIONS = [
-        "Strut A SeaDock - Ration (late)",
-        "Strut A SeaDock - SOCOM Ammo (late 1)",
-        "Strut A SeaDock - SOCOM Ammo (late 2)",
-        "Strut E Heliport - SOCOM Ammo (Top of stairs)",
-        "Shell 1 Core - M9 Ammo (Front door)",
-        "Shell 1 Core - SOCOM Ammo (Front door)",
+        "Strut A SeaDock (Bomb Defusal) - Left side",
+        "Strut A SeaDock (Bomb Defusal) - Right side",
+        "Strut A SeaDock (Bomb Defusal) - Middle",
+        "Strut E Heliport - Top of stairs",
+        "Shell 1 Core - Front door 1",
+        "Shell 1 Core - Front door 2",
     ]
 
     for name in EXCLUDED_LOCATIONS:

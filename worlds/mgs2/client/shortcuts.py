@@ -42,11 +42,11 @@ class Shortcut:
 # Fatman uses the Ninja's hand-over (story 0x7A), just before the shortcut's first scene;
 # Emma uses the Vamp reward, which fires shortly before she is met (0x110).
 EVENT_CHECKS = {
-    0: ("Strut C Dining Hall - Stillman Coolant", "Strut C Dining Hall - Stillman Sensor A",
-        "Strut C Dining Hall - Stillman Progressive Card"),
-    1: ("Strut E Heliport - Phone", "Strut E Heliport - B.D.U."),
-    2: ("Shell 1-2 Connecting Bridge - Harrier (Reward)",),
-    3: ("Shell 2 Filtration Chamber 2 - Vamp (Reward)",),
+    0: ("Strut C Dining Hall - Stillman Item Grant 1", "Strut C Dining Hall - Stillman Item Grant 2",
+        "Strut C Dining Hall - Stillman Item Grant 3"),
+    1: ("Strut E Heliport - Fatman Defeated Item Grant 2", "Strut E Heliport - Fatman Defeated Item Grant 1"),
+    2: ("Shell 1-2 Connecting Bridge - Harrier Defeated (Reward)",),
+    3: ("Shell 2 Filtration Chamber 2 - Vamp Defeated (Reward)",),
 }
 
 

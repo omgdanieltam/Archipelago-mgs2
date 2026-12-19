@@ -36,6 +36,7 @@ def set_all_location_rules(world: MGS2World) -> None:
     bomb_defusal = HasAll(Events.HAS_CARD_1, Events.BOMB_DEFUSAL)
     fortune = HasAll(Events.FIGHT_FORTUNE)
     fatman = HasAll(Events.FIGHT_FATMAN)
+    ames = HasAll(Events.ACCESS_AMES)
     shell_1_core_lowers = HasAll(Events.HAS_CARD_2, Events.ACCESS_SHELL_1_LOWERS)
     shell_2 = HasAll(Events.ACCESS_SHELL_2)
     post_harrier_fire = HasAll(Events.ACCESS_SHELL_2, Items.COOLANT)
@@ -47,16 +48,14 @@ def set_all_location_rules(world: MGS2World) -> None:
     solidus = HasAll(Events.FIGHT_SOLIDUS)
 
     # One-off locations
-    world.set_rule(world.get_location("Strut E Parcel Room - Digital Camera (Level 5 door room)"), dg_camera)
-    world.set_rule(world.get_location("Shell 1 Core Hostage Room - Progressive Card"), Has(Events.ACCESS_AMES))
-    world.set_rule(world.get_location("Shell 1 Core Hostage Room - Ames (Reward)"), Has(Events.ACCESS_AMES))
-    world.set_rule(world.get_location("Shell 1-2 Connecting Bridge - Stinger"), Has(Events.ACCESS_HARRIER))
-    world.set_rule(world.get_location("Shell 1-2 Connecting Bridge - Harrier (Reward)"), Has(Events.FIGHT_HARRIER))
-    world.set_rule(world.get_location("Shell 1-2 Connecting Bridge - AKS-74u Suppressor (Behind fire)"), post_harrier_fire)
-    world.set_rule(world.get_location("Shell 1-2 Connecting Bridge - Ration (Broken stairs)"), post_harrier_fire)
-    world.set_rule(world.get_location("KL Connecting Bridge with Emma - Progressive Card"), after_kl_scene)
-    world.set_rule(world.get_location("Shell 2 Core with Emma - PSG1-T Ammo (Vents)"), emma_vents)
-    world.set_rule(world.get_location("Shell 2 Core with Emma - RGB6 Ammo (Vents)"), emma_vents)
+    world.set_rule(world.get_location("Strut E Parcel Room - Level 5 door room"), dg_camera)
+    world.set_rule(world.get_location("Shell 1-2 Connecting Bridge - Start of fight drop"), Has(Events.ACCESS_HARRIER))
+    world.set_rule(world.get_location("Shell 1-2 Connecting Bridge - Harrier Defeated (Reward)"), Has(Events.FIGHT_HARRIER))
+    world.set_rule(world.get_location("Shell 1-2 Connecting Bridge - Behind fire"), post_harrier_fire)
+    world.set_rule(world.get_location("Shell 1-2 Connecting Bridge - Broken stairs"), post_harrier_fire)
+    world.set_rule(world.get_location("KL Connecting Bridge with Emma - KL Card Scene"), after_kl_scene)
+    world.set_rule(world.get_location("Shell 2 Core with Emma - Vents 1"), emma_vents)
+    world.set_rule(world.get_location("Shell 2 Core with Emma - Vents 2"), emma_vents)
 
     # Get locations for Tanker
     post_olga_locations = [
@@ -82,6 +81,10 @@ def set_all_location_rules(world: MGS2World) -> None:
 
     fatman_locations = [
         name for name, _ in Locations.plant_fatman.items()
+    ]
+
+    ames_locations = [
+        name for name, _ in Locations.plant_ames.items()
     ]
 
     shell_1_card_2_locations = [
@@ -131,6 +134,9 @@ def set_all_location_rules(world: MGS2World) -> None:
 
     for name in fatman_locations:
         world.set_rule(world.get_location(name), fatman)
+    
+    for name in ames_locations:
+        world.set_rule(world.get_location(name), ames)
 
     for name in shell_1_card_1_locations:
         world.set_rule(world.get_location(name), card_1)
@@ -149,7 +155,8 @@ def set_all_location_rules(world: MGS2World) -> None:
 
     for name in vamp_and_emma_locations:
         world.set_rule(world.get_location(name), vamp_and_emma)
-    for name in ("Sewage Treatment - SOCOM Ammo (Sewage treatment)", "Strut L Sniping - Vamp (Reward)"):
+
+    for name in ("Sewage Treatment - Right side", "Strut L Sniping - Vamp Defeated (Reward)"):
         world.set_rule(world.get_location(name), after_kl_scene)
 
     for name in arsenal_gear_locations:

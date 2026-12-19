@@ -155,10 +155,11 @@ def file_only(msg: str) -> None:
 from NetUtils import ClientStatus, NetworkItem  # noqa: E402
 
 if PACKAGED:
-    from . import ap_patch, mgs2mem, plugin_link, shortcuts  # noqa: E402
+    from . import ap_patch, looks, mgs2mem, plugin_link, shortcuts  # noqa: E402
     from ..Config import Config as _config  # noqa: E402
 else:
     import ap_patch  # noqa: E402
+    import looks  # noqa: E402
     import mgs2mem  # noqa: E402
     import plugin_link  # noqa: E402
     import shortcuts  # noqa: E402
@@ -241,8 +242,8 @@ CHAPTER_STAGE = {TANKER: re.compile(r"^w0\d[a-z]$"), PLANT: re.compile(r"^w[1-9]
 # No physical spot: sent automatically once a save of that chapter carries this seed's fingerprint (§2.2).
 # ap_patch.py empties both start kits.
 START_CHECKS = {
-    TANKER: ["Tanker Start - M9", "Tanker Start - Camera", "Tanker Start - Cigs", "Tanker Start - AP Sensor"],
-    PLANT: ["Plant Start - AP Sensor", "Plant Start - Binoculars"],
+    TANKER: ["Tanker Start - Starting Item 1", "Tanker Start - Starting Item 2", "Tanker Start - Starting Item 3", "Tanker Start - Starting Item 4"],
+    PLANT: ["Plant Start - Starting Item 1", "Plant Start - Starting Item 2"],
 }
 # No flag and no spawn: sent once a save of that chapter has its story counter at the value or past it
 # (Tanker varbuf 0x6, Plant 0x68; CLIENT_DESIGN.md §8 item 4). Names not in the seed are ignored.
@@ -251,7 +252,7 @@ START_CHECKS = {
 # skipped that way, so they stay story checks.
 STORY_CHECKS = {
     # 34 is what d10t (the cutscene after the rush) showed; lower it once the end-of-rush value is measured.
-    TANKER: {"Deck 2 - Guard Rush (Reward)": 34,
+    TANKER: {"Deck 2 - Guard Rush Defeated (Reward)": 34,
              "Tanker Complete": VICTORY_STORY},
     PLANT: {
         "Plant Complete": PLANT_CLEAR_STORY,              # Solidus: w61a sets 0x1D6, then d082
@@ -1001,6 +1002,7 @@ class MGS2Context(CommonContext):
         self.seed_version_blocked: str | None = None   # seed's apworld version when the client refused it
         self.plugin_link = plugin_link.PluginLink()     # status and item messages for the ASI plugin's overlay
         self.plugin_names: dict[int, str] | None = None  # last pickup-name table sent to the plugin
+        self.plugin_looks: dict[int, tuple[int, int, int]] | None = None   # last pickup-look table sent
         self.plugin_checked: list[tuple[int, int]] | None = None   # last checked-spot list sent
         self.feed_items_seen: int | None = None         # items_received already shown (None: next packet is the baseline)
         self.feed_hints_seen: set[tuple[int, int, int]] = set()   # (receiver, finder, location) shown this connection
@@ -1094,6 +1096,12 @@ class MGS2Context(CommonContext):
         # if a longer one ever turns up (the plugin link would cut it anywhere).
         owner = owner.upper().encode("ascii", "replace").decode("ascii")
         return REMOTE_PREFIX + owner[:PICKUP_NAME_MAX - len(REMOTE_PREFIX)]
+
+    def pickup_look(self, m: dict) -> tuple[int, int, int] | None:
+        """The models this manifest spot should show (looks.py): our item's own, or the
+        Archipelago logo for another player's. None keeps the spot's vanilla look."""
+        item = self.local_items.get(self.location_id.get(m["location"], -1))
+        return looks.look_hashes(None if item is None else self.item_names.lookup_in_game(item, GAME))
 
     async def server_auth(self, password_requested: bool = False):
         if password_requested and not self.password:
@@ -1706,6 +1714,13 @@ async def game_loop(ctx: MGS2Context) -> None:
                 ctx.plugin_names = names
                 if names:
                     detail(f"Sent {len(names)} pickup names to the plugin.")
+            # And each spot's look, the same way: the box and label of the item it holds.
+            spot_looks = ({m["flag"]: look for m in ctx.manifest
+                           if m.get("razor") and m["location"] in ctx.location_id and (look := ctx.pickup_look(m))}
+                          if names_ok else {})
+            if spot_looks != ctx.plugin_looks:
+                ctx.plugin_link.write_looks(spot_looks)
+                ctx.plugin_looks = spot_looks
             # Spots already checked: the plugin hides them as each area loads, so they don't
             # spawn in a new playthrough, first area included (the spot-hiding step below is
             # the fallback, from the next area load on).
