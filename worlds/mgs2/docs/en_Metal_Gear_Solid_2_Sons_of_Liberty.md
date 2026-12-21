@@ -3,8 +3,9 @@
 ## Where is the options page?
 
 The [player options page for this game](../player-options) contains all the options you need to
-configure and export a config file. MGS2's game options are **Death Link** (`death_link`, off by
-default) and **Chapter Shortcuts** (`chapter_shortcuts`, on by default, **experimental**).
+configure and export a config file. MGS2's game options are **Chapters** (`chapters`: `tanker`,
+`plant` or `both`, the default), **Death Link** (`death_link`, off by default) and **Chapter
+Shortcuts** (`chapter_shortcuts`, on by default, **experimental**).
 
 ## What is Metal Gear Solid 2: Sons of Liberty?
 
@@ -15,9 +16,9 @@ facility to rescue the President. This world supports the **Master Collection** 
 
 ## What does randomization do to this game?
 
-Every item spot in both chapters becomes an Archipelago location: picking one up sends a check
-instead of giving its usual item. The items you need (weapons, equipment, keycards and supplies)
-are shuffled into the multiworld and arrive from wherever they ended up. Both start kits are
+Every item spot in the chapters you play (the Tanker, the Plant or both) becomes an Archipelago
+location: picking one up sends a check instead of giving its usual item. The items you need (weapons, equipment, keycards and supplies)
+are shuffled into the multiworld and arrive from wherever they ended up. The start kits are
 empty: what Snake and Raiden normally start with are locations too.
 
 Logic follows the game's own requirements: for example Coolant for the bomb disposal, the PSG1 and
@@ -25,14 +26,34 @@ Stinger for Harrier, and keycard levels for locked doors.
 
 ## What is the goal?
 
-Finish **both** chapters: the Tanker (after photographing Metal Gear RAY) and the Plant (after the
-final battle).
+Finish every chapter in your seed. The `chapters` option chooses which ones those are:
 
-The randomizer expects you to play the two chapters side by side, in separate saves, switching
-between them as items arrive, rather than finishing one before starting the other. Items for
-either chapter can turn up anywhere in the multiworld, including in the other chapter.
+| `chapters` | What you play | To win | Locations |
+|---|---|---|---|
+| `tanker` | only the Tanker | finish the Tanker | 51 |
+| `plant` | only the Plant | finish the Plant | 211 |
+| `both` (default) | the Tanker and the Plant | finish both, in any order | 262 |
+
+The Tanker is finished after photographing Metal Gear RAY, the Plant after the final battle.
+
+With one chapter, the other one's locations and items aren't in the seed at all, and the New Game
+story screen only offers the chapter you're playing (see below).
+
+With both, the randomizer expects you to play the two chapters side by side, in separate saves,
+switching between them as items arrive, rather than finishing one before starting the other. Items
+for either chapter can turn up anywhere in the multiworld, including in the other chapter.
+
+### What the New Game screen offers
+
+The game learns your seed's chapters from the client, so **connect the client before opening New
+Game**. Until it has connected, both chapters are shown. If you connect while the story screen is
+already open, go back and open New Game again. Starting a chapter that isn't in your seed does no
+harm, but it has no checks or items for you.
 
 ## What items and locations get shuffled?
+
+This is the full list, for a seed with both chapters. With one chapter, only that chapter's part
+applies.
 
 **Items:** the weapons, ammo, equipment and supplies of both chapters (boxes, goggles, sensors,
 Coolant, Directional Microphone, B.D.U., suppressors and so on), and **Progressive Cards** for the
@@ -101,6 +122,14 @@ it, and play to those fights.
 
 ## Other things to know
 
+- **Shell 2 Core has two versions:** the game uses one map for your first visit and a different one
+  once you're with Emma. They look alike, but the pickups are in different spots, and each version has its
+  own checks. In the check list and the tracker, **Shell 2 Core** is the first visit and **Shell 2
+  Core with Emma** is the return. Collect what you can on the first visit, because those spots
+  aren't there when you come back with Emma. If you missed some, start a new Plant game (the
+  **Shell 2: Start** shortcut gets you close).
+- **The KL bridge works the same way:** **KL Connecting Bridge** is the first trip and **KL Connecting
+  Bridge with Emma** is the second, each with its own checks.
 - **Shell 1 Core after a sequence skip:** if you skip into Shell 1 Core, leave the area and come
   back in before using the B.D.U., or it won't work properly.
 - **Stinger refill in Arsenal Gear:** when the game gives your gear back for the RAY fight, it
@@ -191,7 +220,8 @@ Chapter shortcuts are **experimental**: they've been played through, but expect 
 one misbehaves, a normal new Plant game always works, and please report it with your client log
 and `plugins\MGS2Archipelago.log`.
 
-With `chapter_shortcuts: true` (the default), the Plant has five shortcuts:
+With `chapter_shortcuts: true` (the default), the Plant has five shortcuts. They don't apply to a
+Tanker-only seed (`chapters: tanker`).
 
 | Shortcut | Starts | Unlocks with |
 |---|---|---|
@@ -205,7 +235,7 @@ Each unlocks once you've actually played that event (skipping past it with a seq
 unlocks nothing), and stays unlocked for the seed. It's kept on the Archipelago server, so it
 works on any computer. The client says "Chapter shortcut unlocked: ..." when one unlocks.
 
-On the New Game story screen, a third row, **SHORTCUT**, appears under Tanker and Plant once
+On the New Game story screen, an extra row, **SHORTCUT**, appears under the chapters once
 something is unlocked. With more than one unlocked, press left / right on it to pick one, then
 confirm and choose the difficulty (Normal) as usual. The scene of that moment plays and you
 continue from there as a new Plant game. It's meant for going back to spots you missed without

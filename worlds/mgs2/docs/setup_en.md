@@ -56,7 +56,8 @@ plugin, so nothing would work without it.
 3. Type `/patch`. The client finds MGS2 through Steam and builds the scripts. If it can't find
    the game, give the folder: `/patch C:\Program Files (x86)\Steam\steamapps\common\MGS2`
 
-The patch is the same for every seed, so you only do this once, not per session or per seed.
+The patch is the same for every seed and always covers both chapters, whatever your `chapters`
+option says, so you only do this once, not per session or per seed.
 Run it again after **updating the MGS2 apworld**: a new version can change the patch or the
 plugin, and the client and the game's item feed tell you when it's needed. Game updates and "Verify integrity of
 game files" don't undo it. After a game update that
@@ -66,8 +67,8 @@ plugin only patches scripts it recognises). The client warns you when something 
 If you patched with an older version of this randomizer (which rewrote the game files),
 `/patch` puts the original files back first.
 
-`/patch` also turns on MGSHDFix's **ending skip** (`[Skips] Ending` in `MGSHDFix.settings`). Both
-chapters are required, and the Plant's credits normally can't be skipped. With the ending skip on,
+`/patch` also turns on MGSHDFix's **ending skip** (`[Skips] Ending` in `MGSHDFix.settings`), as the
+Plant's credits normally can't be skipped. With the ending skip on,
 they still play in full, but you can press Start to skip them, like other cutscenes. You can turn it
 off again in the MGSHDFix Config Tool.
 
@@ -85,10 +86,17 @@ game: "Metal Gear Solid 2: Sons of Liberty"
 "Metal Gear Solid 2: Sons of Liberty":
   progression_balancing: 50
   accessibility: full
+  chapters: both   # tanker, plant or both: the chapters in the seed. Finish them all to win
   death_link: false   # true: when you die, everyone with Death Link dies, and the other way round
   chapter_shortcuts: true   # experimental; false: no Plant shortcuts on the New Game story screen
 ```
 
+- **`chapters`**: which chapters are in the seed. Finish every one of them to win.
+  - `tanker`: only the Tanker. The short one, with 51 locations.
+  - `plant`: only the Plant, with 211 locations.
+  - `both` (the default): the Tanker and the Plant, 262 locations. Finish them in any order.
+
+  A chapter that isn't in the seed has no locations or items, and New Game doesn't offer it.
 - **`death_link`**: `true` turns on Death Link. Your deaths (losing all HP, a fall, any game
   over) are sent to everyone else with Death Link on, and theirs kill you. A death you receive
   waits until you're in control (not on the title screen, in a cutscene, on a codec call or in
@@ -97,8 +105,8 @@ game: "Metal Gear Solid 2: Sons of Liberty"
 - **`chapter_shortcuts`** (on by default, **experimental**): once you've played a major Plant
   story event (Stillman's bomb briefing, Fatman, the Harrier, Vamp) or reached Arsenal Gear, a
   new Plant game can start there from the New Game story screen. It doesn't change the logic or
-  the item pool. See the [game info page](en_Metal_Gear_Solid_2_Sons_of_Liberty.md) for
-  details.
+  the item pool, and does nothing in a Tanker-only seed. See the
+  [game info page](en_Metal_Gear_Solid_2_Sons_of_Liberty.md) for details.
 - `progression_balancing` and `accessibility` are Archipelago's standard options; the defaults
   are fine.
 
@@ -114,17 +122,20 @@ players' YAMLs.
 2. Connect: type `/connect <address>` (for example `/connect archipelago.gg:12345`) and enter your
    slot name. You can also click the connect link on the room page, which opens the client.
 3. Start MGS2 from Steam.
-4. Start a **new game on Normal difficulty** (the logic assumes Normal). Once you've entered
-   another area, **save**: that links the save to this seed.
+4. Start a **new game on Normal difficulty** (the logic assumes Normal). New Game only offers the
+   chapters in your seed. Once you've entered another area, **save**: that links the save to this
+   seed.
 
-Connecting and starting the game can happen in either order.
+The client and the game can be started in either order, but **connect before opening New Game**:
+until the client has connected, the game doesn't know your seed and shows both chapters. If you
+connect while that screen is open, go back and open it again.
 
 ### While playing
 
-- **Play both chapters side by side.** The randomizer expects you to play the Tanker and the Plant
-  at the same time, switching between them as items come in, rather than one after the other. Keep
-  each chapter in its own save. Each save only gets its own chapter's items, and the client gives
-  them to whichever chapter you're playing.
+- **Play both chapters side by side** (with `chapters: both`). The randomizer expects you to play
+  the Tanker and the Plant at the same time, switching between them as items come in, rather than
+  one after the other. Keep each chapter in its own save. Each save only gets its own chapter's
+  items, and the client gives them to whichever chapter you're playing.
 - **Pickups show what they hold.** Every item spot in the game is an Archipelago pickup. While
   the client is connected, each one looks like the item it holds: that item's box and label for
   yours, a floating Archipelago logo for another player's. Picking it up shows your item's name, or
@@ -150,7 +161,7 @@ Connecting and starting the game can happen in either order.
   right picks between unlocked ones). The client has to be connected. See the game info page.
 - **Supplies:** some items the game hands out itself (boss-fight supplies, enemy drops, the
   Arsenal returning your gear) aren't checks. The client says so when you pick one up.
-- **Goal:** finish both the Tanker and the Plant.
+- **Goal:** finish every chapter in your seed: the Tanker, the Plant or both, as set by `chapters`.
 
 ### Webhost Room
 
@@ -217,6 +228,9 @@ patched scripts. Keep Archipelago saves in separate save slots from normal playt
 
 ## Troubleshooting
 
+- **New Game shows both chapters, but the seed has one**: the client wasn't connected when the
+  screen opened. Connect, then go back and open New Game again. If it still does, the plugin is from
+  an older version: close the game and run `/patch`.
 - **Mods**: the randomizer hasn't been tested with any other MGS2 mods. If something goes wrong,
   try without them first.
 - **"Couldn't find MGS2 through Steam"**: give the folder, `/patch <folder>`.

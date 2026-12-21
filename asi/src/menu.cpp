@@ -33,6 +33,10 @@
 // varbuf 0x240 = bit + 1 (n_title's Plant start reads it before the new-game setup) and
 // the link's "armed" are set; shortcuts.cpp copies the snapshot as the cutscene loads.
 //
+// One-chapter seeds (YAML `chapters`): only the seed's chapters are offered. The client gives
+// them over the link; until it has connected once this session, both are. The choice is taken
+// as the screen opens and kept until it's opened again (see update_chapters).
+//
 // Rule (0.4.x tests): never un-hide a row. The slide-in is an L2D motion that keeps the
 // rows hidden and reveals them at its end, and the reveal starts each row's text
 // animation; un-hiding a row early made its text play partway, vanish and replay. We only
@@ -73,13 +77,14 @@ constexpr std::uint32_t kSpriteHidden = 0x8000;
 
 constexpr std::uint8_t kNormalRow = 2;
 constexpr std::uint8_t kStoryMaskChaptersOnly = 0x06;  // rows 1 (Tanker) and 2 (Plant)
-constexpr std::uint8_t kStoryMaskShortcuts = 0x0E;     // ... and 3, the Plant shortcut row
+constexpr std::uint8_t kStoryMaskTanker = 0x02, kStoryMaskPlant = 0x04;
+constexpr std::uint8_t kStoryMaskShortcut = 0x08;      // row 3, the Plant shortcut row
 constexpr std::ptrdiff_t kScreen = 0x74;   // 0 = story screen (step function's jump table)
 constexpr std::ptrdiff_t kSubStep = 0x78;
 constexpr std::ptrdiff_t kPad = 0x80;
 constexpr std::uint32_t kPadRight = 0x2000, kPadLeft = 0x8000;
 constexpr std::ptrdiff_t kSpriteX = 0x98;
-constexpr std::int16_t kPlantRow = 2, kShortcutRow = 3;
+constexpr std::int16_t kTankerRow = 1, kPlantRow = 2, kShortcutRow = 3;
 constexpr std::ptrdiff_t kShortcutNote = 0x240;        // varbuf byte n_title's Plant start reads
 constexpr int kShortcutCount = 5;
 // shortcuts.json order (bit n); the client fills the snapshots, the names are only shown here.
@@ -92,6 +97,7 @@ bool g_chapters_only = false;
 bool g_move_rows = true;
 bool g_skip_dogtags = false;
 bool g_shortcuts = false;
+std::uint8_t g_chapters = kStoryMaskChaptersOnly;  // chapter rows offered (game thread)
 int g_choice = -1;           // shortcut bit the row shows (game thread)
 int g_pending = -1;          // confirmed on the story screen, armed at the game start
 std::uint32_t g_prev_pad = 0;
@@ -161,33 +167,53 @@ void apply_normal_only(std::uintptr_t work) {
     move_to(sprite_at(work, kLevelRows, kNormalRow), layout[0]);
 }
 
-// Story: Tanker and Plant only. Mask 0x06 (MGSHDFix's first-time code only acts on masks
-// 0x01/0x03/0x05/0x0F, so it stands down), cursor on 1 or 2, "1st Time" (row 0) and
-// Tanker-Plant (row 3) hidden, Tanker/Plant moved up into the first two rows.
-float shortcut_row_y(const std::array<float, kStoryRowCount>& layout) {
-    return layout[1] + (layout[1] - layout[0]);
+// The chapters to offer: the connected seed's. Kept when the connection drops, both until the
+// first one. Only changes as the screen opens (slide-in, or the first frame seen in a while):
+// while its rows are up, one we've hidden can't be shown again (the rule above), and the
+// cursor mustn't leave the row the player is on.
+void update_chapters(std::uintptr_t work) {
+    static ULONGLONG last_frame = 0;
+    const auto now = GetTickCount64();
+    const bool opening = field<std::uint32_t>(work, kSubStep) < 2 || now - last_frame > 1000;
+    last_frame = now;
+    const auto seed = static_cast<std::uint8_t>(link::seed_chapters() & kStoryMaskChaptersOnly);
+    if (!opening || !seed || seed == g_chapters) return;
+    g_chapters = seed;
+    LOG("story screen: offering %s", seed == kStoryMaskTanker  ? "the Tanker only"
+                                     : seed == kStoryMaskPlant ? "the Plant only"
+                                                               : "both chapters");
 }
+
+// Story: the seed's chapters only. The mask is 0x02, 0x04 or 0x06, plus 0x08 for the shortcut
+// row (MGSHDFix's first-time code only acts on 0x01/0x03/0x05/0x0F, so it stands down), the
+// cursor stays on an offered row, every other row is hidden, and the chapters move up into
+// the first rows.
 
 void apply_chapters_only(std::uintptr_t work, bool shortcut_row) {
     const auto layout = g_story_layout.get(work, kStoryRows, "story");
-    set_field<std::uint8_t>(work, kStoryMask, shortcut_row ? kStoryMaskShortcuts : kStoryMaskChaptersOnly);
+    const bool tanker = g_chapters & kStoryMaskTanker, plant = g_chapters & kStoryMaskPlant;
+    const auto mask = static_cast<std::uint8_t>(g_chapters | (shortcut_row ? kStoryMaskShortcut : 0));
+    set_field<std::uint8_t>(work, kStoryMask, mask);
     const auto cursor = field<std::int16_t>(work, kStoryCursor, -1);
-    if (cursor != 1 && cursor != 2 && !(shortcut_row && cursor == kShortcutRow))
-        set_field<std::int16_t>(work, kStoryCursor, 1);
+    if (cursor < 0 || cursor >= kStoryRowCount || !(mask >> cursor & 1))
+        set_field<std::int16_t>(work, kStoryCursor, tanker ? kTankerRow : kPlantRow);
     hide(sprite_at(work, kStoryRows, 0));
-    hide(sprite_at(work, kStoryRows, 3));  // Tanker-Plant's picture; the shortcut label is ours
-    move_to(sprite_at(work, kStoryRows, 1), layout[0]);
-    move_to(sprite_at(work, kStoryRows, 2), layout[1]);
+    hide(sprite_at(work, kStoryRows, kShortcutRow));  // Tanker-Plant's picture; the shortcut label is ours
+    if (!tanker) hide(sprite_at(work, kStoryRows, kTankerRow));
+    if (!plant) hide(sprite_at(work, kStoryRows, kPlantRow));
+    const float plant_y = tanker ? layout[1] : layout[0];
+    if (tanker) move_to(sprite_at(work, kStoryRows, kTankerRow), layout[0]);
+    if (plant) move_to(sprite_at(work, kStoryRows, kPlantRow), plant_y);
     // One row step below Plant (the game's own third slot is closer: its rows aren't evenly
     // spaced, and the label overlapped Plant, 2026-12-14 test). The hidden picture goes
     // there too, so the game's cursor square lines up with our label.
-    if (shortcut_row) move_to(sprite_at(work, kStoryRows, 3), shortcut_row_y(layout));
+    if (shortcut_row) move_to(sprite_at(work, kStoryRows, kShortcutRow), plant_y + (layout[1] - layout[0]));
 }
 
 // Shortcuts the story screen may offer: unlocked for the seed the live client is connected
-// to (both fingerprints agree), none otherwise.
+// to (both fingerprints agree), none otherwise, or when the Plant isn't offered.
 std::uint32_t shortcut_mask() {
-    if (!g_shortcuts || !link::client_live()) return 0;
+    if (!g_shortcuts || !(g_chapters & kStoryMaskPlant) || !link::client_live()) return 0;
     std::uint32_t seed_of_mask = 0;
     const auto mask = link::shortcuts_unlocked(seed_of_mask);
     const auto seed = link::seed_fingerprint();
@@ -281,6 +307,7 @@ void on_row_visibility(std::uintptr_t work) {
 // first visit doesn't show all six.
 void on_story_shown(SafetyHookContext& ctx) {
     if (g_chapters_only) {
+        update_chapters(ctx.rbx);
         const auto mask = shortcut_mask();
         apply_chapters_only(ctx.rbx, mask != 0);
         update_shortcut_row(ctx.rbx, mask);

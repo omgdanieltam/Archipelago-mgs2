@@ -209,10 +209,12 @@ LOAD_COUNTER = 0x4CA                # player struct: area-load counter, what a p
 LOCAL_GRANTS_DIR = runtime_dir("local_grants")
 VICTORY_STORY = 46                  # first reached in d12t after the RAY photos
 PLANT_CLEAR_STORY = 0x1D6           # w61a sets it when the Solidus fight ends, then loads d082p01
-# The goal is both chapters cleared. Each clear is a location the client sends from the story counter
-# (STORY_CHECKS); the goal goes out once the server has both, so they can come from different saves.
+# The goal is every chapter in the seed cleared (slot_data "chapters", 0.5.0+). Each clear is a
+# location the client sends from the story counter (STORY_CHECKS); the goal goes out once the
+# server has them all, so they can come from different saves.
 # A seed without these locations keeps the old goal: Tanker story >= VICTORY_STORY.
 COMPLETION_CHECKS = ("Tanker Complete", "Plant Complete")
+CHAPTER_GOALS = {"tanker": COMPLETION_CHECKS[:1], "plant": COMPLETION_CHECKS[1:], "both": COMPLETION_CHECKS}
 
 RAZOR = "Unknown Item"
 REMOTE_NAME = "ARCHIPELAGO ITEM"     # what a spot holding another player's item is called in game
@@ -1012,7 +1014,9 @@ class MGS2Context(CommonContext):
         self.location_id: dict[str, int] = {}  # manifest location -> AP id
         self.start_ids: dict[int, list[int]] = {}   # chapter -> AP ids of its Start checks
         self.story_ids: dict[int, tuple[int, int]] = {}   # AP id -> (chapter, story value that sends it)
-        self.completion_ids: list[int] = []     # AP ids of COMPLETION_CHECKS; empty = old Tanker-only goal
+        self.completion_ids: list[int] = []     # AP ids of the seed's COMPLETION_CHECKS; empty = old Tanker-only goal
+        self.goal_text = "Tanker and Plant"     # the chapters to clear, for messages
+        self.seed_chapters = 0                  # plugin_link.CHAPTER_BITS of the seed, for the New Game menu
         self.local_items: dict[int, int] = {}   # own-world location id -> own item id (slot_data); rest is remote
         self.remote_items: dict[int, int] = {}  # own-world location id -> the slot whose item it holds (slot_data)
         self.location_row: dict[int, dict] = {} # AP location id -> its manifest row (flag, chapter)
@@ -1407,8 +1411,10 @@ class MGS2Context(CommonContext):
                           for chapter, names in START_CHECKS.items()}
         self.story_ids = {by_name[n]: (chapter, story) for chapter, checks in STORY_CHECKS.items()
                           for n, story in checks.items() if n in by_name}
-        self.completion_ids = ([by_name[n] for n in COMPLETION_CHECKS]
-                               if all(n in by_name for n in COMPLETION_CHECKS) else [])
+        goals = CHAPTER_GOALS.get(slot_data.get("chapters"), COMPLETION_CHECKS)
+        self.completion_ids = [by_name[n] for n in goals] if all(n in by_name for n in goals) else []
+        self.goal_text = " and ".join(n.removesuffix(" Complete") for n in goals)
+        self.seed_chapters = plugin_link.CHAPTER_BITS.get(slot_data.get("chapters"), plugin_link.CHAPTER_BITS["both"])
         unmapped = ({code for code in names if code > 0} - set(self.location_id.values())
                     - {code for ids in self.start_ids.values() for code in ids} - set(self.story_ids))
         for code in sorted(unmapped):
@@ -1451,7 +1457,9 @@ class MGS2Context(CommonContext):
         checks are already done (seeds in progress before the client tracked them)."""
         self.shortcut_mask = 0
         self.snapshot_written = None
-        self.shortcuts_on = bool(slot_data.get("chapter_shortcuts")) and bool(self.shortcut_table)
+        # They all start in the Plant, so a Tanker-only seed has none.
+        self.shortcuts_on = (bool(slot_data.get("chapter_shortcuts")) and bool(self.shortcut_table)
+                             and slot_data.get("chapters") != "tanker")
         if not self.shortcuts_on:
             self.shortcut_key = None
             return
@@ -1629,7 +1637,7 @@ async def game_loop(ctx: MGS2Context) -> None:
         live = ctx.server_live()
         if live and ctx.ready:
             link.update(APWORLD_VERSION, ctx.save_problem or plugin_link.CONNECTED, ctx.username or "",
-                        fingerprint=ctx.fingerprint)
+                        fingerprint=ctx.fingerprint, chapters=ctx.seed_chapters)
         elif live and ctx.seed_version_blocked is not None:
             link.update(APWORLD_VERSION, plugin_link.SEED_MISMATCH, ctx.username or "", ctx.seed_version_blocked)
         else:
@@ -1988,7 +1996,7 @@ async def game_loop(ctx: MGS2Context) -> None:
                 if won:
                     ctx.finished_game = True
                     await ctx.send_msgs([{"cmd": "StatusUpdate", "status": ClientStatus.CLIENT_GOAL}])
-                    logger.info("Goal complete: " + ("Tanker and Plant cleared." if ctx.completion_ids
+                    logger.info("Goal complete: " + (f"{ctx.goal_text} cleared." if ctx.completion_ids
                                                      else "Tanker cleared.") + " Sent to the server.")
 
             # --- grants

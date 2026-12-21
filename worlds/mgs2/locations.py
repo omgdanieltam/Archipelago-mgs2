@@ -57,15 +57,18 @@ def create_all_locations(world: MGS2World) -> None:
 
 
 def create_regular_locations(world: MGS2World) -> None:
-    # Get regions
-    tanker = world.get_region(Regions.TANKER)
-    plant = world.get_region(Regions.PLANT)
-
     # Set locations to regions
-    tanker.add_locations(LOCATIONS_BY_REGION.get(Regions.TANKER, {}), MGS2Location)
+    if world.has_tanker:
+        tanker = world.get_region(Regions.TANKER)
+        tanker.add_locations(LOCATIONS_BY_REGION.get(Regions.TANKER, {}), MGS2Location)
+
+    if not world.has_plant:
+        return
+
+    plant = world.get_region(Regions.PLANT)
     plant.add_locations(LOCATIONS_BY_REGION.get(Regions.PLANT, {}), MGS2Location)
 
-    # Excluded locations
+    # Excluded locations (all in the Plant)
     EXCLUDED_LOCATIONS = [
         "Strut A SeaDock (Bomb Defusal) - Left side",
         "Strut A SeaDock (Bomb Defusal) - Right side",
@@ -80,9 +83,15 @@ def create_regular_locations(world: MGS2World) -> None:
 
 
 def create_events(world: MGS2World) -> None:
-    # Get regions
+    if world.has_tanker:
+        create_tanker_events(world)
+
+    if world.has_plant:
+        create_plant_events(world)
+
+
+def create_tanker_events(world: MGS2World) -> None:
     tanker = world.get_region(Regions.TANKER)
-    plant = world.get_region(Regions.PLANT)
 
     tanker.add_event(
         "Defeat Olga", Events.OLGA_DEFEATED,
@@ -108,7 +117,10 @@ def create_events(world: MGS2World) -> None:
         location_type=MGS2Location, item_type=items.MGS2Item
     )
 
-    ### PLANT
+
+def create_plant_events(world: MGS2World) -> None:
+    plant = world.get_region(Regions.PLANT)
+
     plant.add_event(
         "Has Card 1", Events.HAS_CARD_1,
         Has(Items.CARD, count=1),

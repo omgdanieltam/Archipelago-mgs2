@@ -29,6 +29,14 @@ class MGS2World(World):
 
     origin_region_name = "Menu"
 
+    @property
+    def has_tanker(self) -> bool:
+        return self.options.chapters.value != mgs2_options.Chapters.option_plant
+
+    @property
+    def has_plant(self) -> bool:
+        return self.options.chapters.value != mgs2_options.Chapters.option_tanker
+
     def create_regions(self) -> None:
         regions.create_and_connect_regions(self)
         locations.create_all_locations(self)
@@ -60,6 +68,7 @@ class MGS2World(World):
         }
         return {
             "apworld_version": Config.APWORLD_VERSION,
+            "chapters": self.options.chapters.current_key,
             "local_items": local_items,
             "remote_items": remote_items,
             "death_link": bool(self.options.death_link.value),

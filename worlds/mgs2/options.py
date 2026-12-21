@@ -1,6 +1,17 @@
 from dataclasses import dataclass
 
-from Options import DeathLink, DefaultOnToggle, PerGameCommonOptions
+from Options import Choice, DeathLink, DefaultOnToggle, PerGameCommonOptions
+
+
+class Chapters(Choice):
+    """Which chapters are in the seed. To win, finish every chapter in it.
+    Tanker: only the Tanker (short, 51 locations). Plant: only the Plant. Both: the Tanker
+    and the Plant, in any order. A chapter that isn't in the seed has no locations or items."""
+    display_name = "Chapters"
+    option_tanker = 0
+    option_plant = 1
+    option_both = 2
+    default = 2
 
 
 class ChapterShortcuts(DefaultOnToggle):
@@ -15,5 +26,6 @@ class ChapterShortcuts(DefaultOnToggle):
 
 @dataclass
 class MGS2Options(PerGameCommonOptions):
+    chapters: Chapters
     death_link: DeathLink
     chapter_shortcuts: ChapterShortcuts

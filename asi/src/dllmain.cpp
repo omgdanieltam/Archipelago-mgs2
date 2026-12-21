@@ -35,7 +35,7 @@
 #include "scripts.hpp"
 #include "sound.hpp"
 
-#define AP_ASI_VERSION "0.15.1"
+#define AP_ASI_VERSION "0.16.1"
 
 namespace {
 

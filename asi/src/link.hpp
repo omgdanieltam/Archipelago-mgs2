@@ -55,6 +55,10 @@ bool checked_spots(std::uint32_t& fingerprint, std::vector<std::pair<std::uint16
 // or 0 when the client isn't connected. Game thread.
 std::uint32_t seed_fingerprint();
 
+// The chapters in the connected seed: 0x02 Tanker, 0x04 Plant, or 0 when the client isn't
+// connected (or is older than this). Game thread.
+std::uint32_t seed_chapters();
+
 // Raw access to the shared block (nullptr before open() or past its end), for grants.cpp.
 volatile std::uint8_t* at(std::size_t offset);
 

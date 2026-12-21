@@ -19,8 +19,9 @@ except a short notice at startup, and a warning while the MGS2 Archipelago Clien
 - More room for loaded files (`src/filecache.cpp`): the game drops files without a word once an
   area has loaded 512, and the pickup models `/patch` adds take the larger Plant areas past
   that (Strut B crashed as it loaded). The plugin adds 512 more slots.
-- New Game menu: the story screen offers only Tanker and Plant, and the difficulty screen
-  only Normal (`src/menu.cpp`).
+- New Game menu: the story screen offers only Tanker and Plant (just the one, for a seed with
+  one chapter, once the client has connected), and the difficulty screen only Normal
+  (`src/menu.cpp`).
 - A small status label in the bottom-left, at all times (`src/overlay.cpp`): the client's
   (apworld) version and the plugin's, and whether the client is running and connected,
   and as whom. The client feeds it through named shared memory (`src/link.cpp`, and
@@ -37,7 +38,7 @@ default, which is on (1):
 [menu]
 force_normal=1   ; difficulty cursor pinned to Normal
 hide_others=1    ; other difficulty rows hidden
-chapters_only=1  ; story screen: Tanker and Plant only
+chapters_only=1  ; story screen: only the seed's chapters (Tanker and / or Plant)
 move_rows=1      ; kept rows moved up into the first slots
 skip_dogtags=1   ; skip the "2001 / 2002 DOG TAGS" screen; always 2001
 [scripts]

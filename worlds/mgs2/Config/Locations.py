@@ -437,6 +437,20 @@ plant_one_off: dict[str, MGS2LocationData] = {
             spawn="Vents2",
             address=BASE_ID + Regions.PLANT_BASE_ID + 0x098
         ),
+    "Sewage Treatment - Right side":
+        MGS2LocationData(
+            region=Regions.PLANT,
+            stage="w28a",
+            spawn="SewageTreatment",
+            address=BASE_ID + Regions.PLANT_BASE_ID + 0x09E
+        ),
+    "Strut L Sniping - Vamp Defeated (Reward)":
+        MGS2LocationData(
+            region=Regions.PLANT,
+            stage="w32b",
+            spawn="VampSnipingReward",
+            address=BASE_ID + Regions.PLANT_BASE_ID + 0x0CF
+        ),
 }
 
 plant_shell_1: dict[str, MGS2LocationData] = {
@@ -1789,20 +1803,6 @@ plant_vamp_and_emma: dict[str, MGS2LocationData] = {
 }
 
 plant_arsenal_gear: dict[str, MGS2LocationData] = {
-    "Sewage Treatment - Right side":
-        MGS2LocationData(
-            region=Regions.PLANT,
-            stage="w28a",
-            spawn="SewageTreatment",
-            address=BASE_ID + Regions.PLANT_BASE_ID + 0x09E
-        ),
-    "Strut L Sniping - Vamp Defeated (Reward)":
-        MGS2LocationData(
-            region=Regions.PLANT,
-            stage="w32b",
-            spawn="VampSnipingReward",
-            address=BASE_ID + Regions.PLANT_BASE_ID + 0x0CF
-        ),
     "Strut E Parcel Room - Perimeter access room":
         MGS2LocationData(
             region=Regions.PLANT,

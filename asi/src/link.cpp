@@ -36,6 +36,8 @@
 //                bit 0 hints for you, 1 hints in your world, 2 goals, 3 release / collect,
 //                4 countdown, 5 server messages, 6 join / part, 7 chat. The client filters
 //                its feed lines on it (item lines are [overlay] item_feed's).
+//   240 u32      chapters in the connected seed (client): 0x02 Tanker, 0x04 Plant (the New Game
+//                story mask's bits); 0 when not connected
 //   256 u32      messages written so far (message n is in slot n % 16)
 //   512 16 x char[256]  message slots: NUL-terminated UTF-8; a  byte followed by a
 //                colour code ('0'..'7') switches colour for the text after it
@@ -86,6 +88,7 @@ constexpr std::size_t kCapabilities = 184, kFrameHeartbeat = 188, kMode = 212, k
                       kBatchStatus = 32768 + 4;
 constexpr std::size_t kShortcuts = 220, kShortcutsSeed = 224, kShortcutArmed = 228, kShortcutSelected = 232;
 constexpr std::size_t kFeedGroups = 236;
+constexpr std::size_t kSeedChapters = 240;
 constexpr std::size_t kSnapshot = 49152, kSnapshotImage = 0x1C00, kSnapshotMask = 0x380;
 constexpr std::size_t kNamesGeneration = 8192, kNamesCount = 8196, kNames = 8200, kNameEntry = 48, kMaxNames = 500;
 constexpr std::size_t kLooks = 57344, kLookEntry = 16, kMaxLooks = 500;
@@ -270,6 +273,10 @@ bool pickup_look(std::uint16_t flag, Look& out) {
 
 std::uint32_t seed_fingerprint() {
     return g_block ? read_u32(kSeedFingerprint) : 0;
+}
+
+std::uint32_t seed_chapters() {
+    return g_block ? read_u32(kSeedChapters) : 0;
 }
 
 volatile std::uint8_t* at(std::size_t offset) {

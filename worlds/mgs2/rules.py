@@ -22,11 +22,42 @@ def set_all_entrance_rules(world: MGS2World) -> None:
 
 
 def set_all_location_rules(world: MGS2World) -> None:
-    # Tanker
+    if world.has_tanker:
+        set_tanker_location_rules(world)
+
+    if world.has_plant:
+        set_plant_location_rules(world)
+
+
+def set_tanker_location_rules(world: MGS2World) -> None:
     after_olga = Has(Events.OLGA_DEFEATED)
     deck_2 = Has(Events.ACCESS_DECK_2)
 
-    # Plant
+    # Get locations
+    post_olga_locations = [
+        name for name, _ in Locations.tanker_post_olga.items()
+    ]
+
+    deck_2_locations = [
+        name for name, _ in Locations.tanker_deck_2.items() 
+    ]
+
+    tanker_holds_locations = [
+        name for name, _ in Locations.tanker_holds.items()
+    ]
+
+    # Set rules
+    for name in post_olga_locations:
+        world.set_rule(world.get_location(name), after_olga)
+
+    for name in deck_2_locations:
+        world.set_rule(world.get_location(name), deck_2)
+
+    for name in tanker_holds_locations:
+        world.set_rule(world.get_location(name), deck_2)
+
+
+def set_plant_location_rules(world: MGS2World) -> None:
     card_1 = Has(Events.HAS_CARD_1)
     card_2 = Has(Events.HAS_CARD_2)
     card_3 = Has(Events.HAS_CARD_3)
@@ -56,21 +87,10 @@ def set_all_location_rules(world: MGS2World) -> None:
     world.set_rule(world.get_location("KL Connecting Bridge with Emma - KL Card Scene"), after_kl_scene)
     world.set_rule(world.get_location("Shell 2 Core with Emma - Vents 1"), emma_vents)
     world.set_rule(world.get_location("Shell 2 Core with Emma - Vents 2"), emma_vents)
+    world.set_rule(world.get_location("Sewage Treatment - Right side"), after_kl_scene)
+    world.set_rule(world.get_location("Strut L Sniping - Vamp Defeated (Reward)"), after_kl_scene)
 
-    # Get locations for Tanker
-    post_olga_locations = [
-        name for name, _ in Locations.tanker_post_olga.items()
-    ]
-
-    deck_2_locations = [
-        name for name, _ in Locations.tanker_deck_2.items() 
-    ]
-
-    tanker_holds_locations = [
-        name for name, _ in Locations.tanker_holds.items()
-    ]
-
-    # Get locations for Plant
+    # Get locations
     shell_1_card_1_locations = [
         name for name, _ in Locations.plant_card_1.items()
     ]
@@ -115,17 +135,7 @@ def set_all_location_rules(world: MGS2World) -> None:
         name for name, _ in Locations.plant_arsenal_gear.items()
     ]
 
-    # Set rules for Tanker
-    for name in post_olga_locations:
-        world.set_rule(world.get_location(name), after_olga)
-
-    for name in deck_2_locations:
-        world.set_rule(world.get_location(name), deck_2)
-
-    for name in tanker_holds_locations:
-        world.set_rule(world.get_location(name), deck_2)
-
-    # Set rules for Plant
+    # Set rules
     for name in shell_1_core_lowers_locations:
         world.set_rule(world.get_location(name), shell_1_core_lowers)
 
@@ -156,16 +166,20 @@ def set_all_location_rules(world: MGS2World) -> None:
     for name in vamp_and_emma_locations:
         world.set_rule(world.get_location(name), vamp_and_emma)
 
-    for name in ("Sewage Treatment - Right side", "Strut L Sniping - Vamp Defeated (Reward)"):
-        world.set_rule(world.get_location(name), after_kl_scene)
-
     for name in arsenal_gear_locations:
         world.set_rule(world.get_location(name), arsenal_gear)
 
 
 def set_completion_condition(world: MGS2World) -> None:
-    world.set_rule(world.get_location("Tanker Complete"), Has(Events.TANKER_COMPLETE))
-    world.set_rule(world.get_location("Plant Complete"), Has(Events.PLANT_COMPLETE))
+    # Win by finishing every chapter in the seed
+    goals: list[str] = []
 
-    # Completion condition
-    world.set_completion_rule(HasAll(Events.PLANT_COMPLETE, Events.TANKER_COMPLETE))
+    if world.has_tanker:
+        world.set_rule(world.get_location("Tanker Complete"), Has(Events.TANKER_COMPLETE))
+        goals.append(Events.TANKER_COMPLETE)
+
+    if world.has_plant:
+        world.set_rule(world.get_location("Plant Complete"), Has(Events.PLANT_COMPLETE))
+        goals.append(Events.PLANT_COMPLETE)
+
+    world.set_completion_rule(HasAll(*goals))

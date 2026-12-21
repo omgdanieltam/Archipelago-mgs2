@@ -1,8 +1,9 @@
 name: Player1
 game: "Metal Gear Solid 2: Sons of Liberty"
-description: MGS2 Tanker + Plant
+description: MGS2
 "Metal Gear Solid 2: Sons of Liberty":
   progression_balancing: 50
   accessibility: full
+  chapters: both   # tanker, plant or both: the chapters in the seed. Finish them all to win
   death_link: false   # true: when you die, everyone with Death Link dies, and the other way round
   chapter_shortcuts: true   # experimental; false: no Plant shortcuts on the New Game story screen

@@ -37,6 +37,8 @@ block; the other opens it. Layout (little-endian; keep in sync with link.cpp):
     236 u32      feed message groups (written by the plugin from its [feed] INI section,
                  with capability bit 2 = CAP_FEED): FEED_* bits. Without CAP_FEED the client
                  uses FEED_DEFAULT
+    240 u32      chapters in the connected seed: CHAPTER_BITS (the New Game story mask's bits),
+                 0 when not connected. The plugin's New Game offers only these
     256 u32      messages written so far (message n is in slot n % 16)
     512 16 x char[256]  message slots: NUL-terminated UTF-8 with colour markers, a
                  \\x01 byte followed by one of COLOURS' codes, switching colour for the
@@ -90,6 +92,8 @@ _FEED_GROUPS = 236
 FEED_DEFAULT = 0x3F     # all but joins and chat (an older plugin has no [feed])
 _MODE, MODE_VANILLA, MODE_ARCHIPELAGO = 212, 1, 2
 _SEED_FINGERPRINT = 216
+_SEED_CHAPTERS = 240
+CHAPTER_BITS = {"tanker": 0x02, "plant": 0x04, "both": 0x06}     # by slot_data "chapters"
 _CHECKED, MAX_CHECKED = 40960, 1024
 _SOUND_REQUEST, _SOUND_ID, _SOUND_CLASSES = 192, 196, 208
 _SHORTCUTS, _SHORTCUTS_SEED, _SHORTCUT_ARMED, _SHORTCUT_SELECTED = 220, 224, 228, 232
@@ -166,12 +170,13 @@ class PluginLink:
             pass
 
     def update(self, client_version: str, state: int, slot: str, seed_version: str = "",
-               fingerprint: int = 0) -> None:
+               fingerprint: int = 0, chapters: int = 0) -> None:
         """Called on every client poll. The heartbeat tells the plugin the client is running."""
         def fill(mm):
             self.heartbeat = (self.heartbeat + 1) & 0xFFFFFFFF
             struct.pack_into("<II", mm, _HEARTBEAT, self.heartbeat, state)
             struct.pack_into("<I", mm, _SEED_FINGERPRINT, fingerprint & 0xFFFFFFFF if state != NOT_CONNECTED else 0)
+            struct.pack_into("<I", mm, _SEED_CHAPTERS, chapters if state != NOT_CONNECTED else 0)
             mm[_CLIENT_VERSION:_CLIENT_VERSION + 32] = _fixed(client_version, 32)
             mm[_SLOT:_SLOT + 64] = _fixed(slot if state != NOT_CONNECTED else "", 64)
             mm[_SEED_VERSION:_SEED_VERSION + 32] = _fixed(seed_version if state == SEED_MISMATCH else "", 32)

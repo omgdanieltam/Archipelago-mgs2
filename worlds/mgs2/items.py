@@ -144,7 +144,7 @@ ammo_item_data_table: dict[str, MGS2ItemData] = {
     Items.SOCOM_AMMO: MGS2ItemData(
         code=ITEM_BASE_ID + Items.AMMO_BASE_ID + 0x004, 
         classification=ItemClassification.filler, 
-        count=31
+        count=30
     ),
     Items.PSG1_AMMO: MGS2ItemData(
         code=ITEM_BASE_ID + Items.AMMO_BASE_ID + 0x005, 
@@ -388,6 +388,11 @@ ITEM_NAME_TO_ID = {
 }
 
 
+# Item names end in their chapter: only the seed's chapters go in the pool
+def is_in_seed(world: MGS2World, name: str) -> bool:
+    return world.has_tanker if name.endswith("(Tanker)") else world.has_plant
+
+
 # Random filler item
 def get_random_filler_item_name(world: MGS2World) -> str:
     # only consider ammo and consumables as extra filler items
@@ -399,6 +404,7 @@ def get_random_filler_item_name(world: MGS2World) -> str:
     filler_items: list[str] = [
         name
         for name, _ in filler_item_table.items()
+        if is_in_seed(world, name)
     ]
 
     return world.random.choice(filler_items)
@@ -415,6 +421,7 @@ def create_all_items(world: MGS2World) -> None:
     itempool: list[MGS2Item] = [
         world.create_item(name)
         for name, data in item_data_table.items()
+        if is_in_seed(world, name)
         for _ in range(data.count)
     ]
 
