@@ -23,6 +23,7 @@
 #include <optional>
 #include <string>
 
+#include "filecache.hpp"
 #include "game.hpp"
 #include "link.hpp"
 #include "log.hpp"
@@ -34,7 +35,7 @@
 #include "scripts.hpp"
 #include "sound.hpp"
 
-#define AP_ASI_VERSION "0.15.0"
+#define AP_ASI_VERSION "0.15.1"
 
 namespace {
 
@@ -109,6 +110,8 @@ DWORD WINAPI worker(LPVOID) {
         // since decrypted .text, and the title menu hasn't opened yet ("init" comes first).
         if (!ready && stage && !stage->empty()) {
             ready = true;
+            // Whatever the settings below: MGSHDFix loads the models /patch lists either way.
+            filecache::install();
             // First: the title script (n_title) loads about a second after "init".
             // Archipelago mode only when the game is patched (patched scripts present);
             // otherwise vanilla: no menu edits, no label or feed, just a startup notice.

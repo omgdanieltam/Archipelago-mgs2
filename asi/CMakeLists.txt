@@ -44,6 +44,7 @@ add_library(MGS2Archipelago SHARED
     src/grants.cpp
     src/sound.cpp
     src/shortcuts.cpp
+    src/filecache.cpp
     src/resources.rc
 )
 target_compile_definitions(MGS2Archipelago PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)

@@ -16,6 +16,9 @@ except a short notice at startup, and a warning while the MGS2 Archipelago Clien
   label are swapped for the ones the client gives for its location, if the area has loaded all
   three; otherwise it keeps its own. `/patch` adds the models to every area
   (`worlds/mgs2/client/looks.py`), through list files that MGSHDFix appends to the game's.
+- More room for loaded files (`src/filecache.cpp`): the game drops files without a word once an
+  area has loaded 512, and the pickup models `/patch` adds take the larger Plant areas past
+  that (Strut B crashed as it loaded). The plugin adds 512 more slots.
 - New Game menu: the story screen offers only Tanker and Plant, and the difficulty screen
   only Normal (`src/menu.cpp`).
 - A small status label in the bottom-left, at all times (`src/overlay.cpp`): the client's
