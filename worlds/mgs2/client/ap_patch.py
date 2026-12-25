@@ -52,6 +52,10 @@ becomes a call to a new proc that sets the reward's flag and gives nothing:
 Olga's USP, the Plant's SOCOM (+ Pliskin's Cigarettes), Coolant, Sensor A,
 B.D.U., Phone, M.O. Disc and the five card levels.
 
+Exploring early ("exploring early" below): Shell 1 Core (w24a, w24b), the Harrier's bridge
+(w25a) and Strut C (w16a, w16b) can be entered before their story point without the story
+jumping forward.
+
 Writes ap_manifest.json (location -> stage, flag) for the client.
 
 Usage (from a checkout; players use the client's /patch and /unpatch instead):
@@ -850,6 +854,355 @@ def gate_kl_scene(script: g.Gcx) -> list[str]:
     return [f"  KL bridge scene waits for Card 5 (trap proc {KL_TRAP_PROC:#x} rebuilt, {len(proc)} -> {len(gated)} bytes)"]
 
 
+# ---------------------------------------------------------------- exploring early (0.6.0)
+
+# With early cards a player can walk into areas long before their story point. The story counter
+# (varbuf_0x68) is written with absolute values, so a scene there jumped it forward past
+# everything in between. Now exploring leaves the story alone; it moves on when the player finds
+# Ames, walks into the Harrier fight or reaches Stillman. At the normal story points
+# the areas play as vanilla (except the Shell 1 Core 1F codec call). All tested in game by the
+# owner, 2026-12-24 / 25.
+STORY = b"\x11\x00\x00\x68"          # varbuf_0x68 as the scripts read it (u16 scalar)
+SHELL1_CORE_STORY = 0x94              # arriving at Shell 1 Core the normal way (after the Ninja, d021p01)
+# Save bytes for our own marks: unused by location flags, and zeroed by n_title's new-game
+# reset (AP_SAVE_CLEAR covers 0x2E4-0x2FC).
+SCRIPT_BYTES = range(0x2E8, 0x2F6)
+
+
+def small_value(v: int) -> bytes:
+    """An 8-bit immediate the way the game's own story checks write it (02 xx)."""
+    return bytes([0x02, v]) if 0x3F <= v <= 0xFF else g.value(v)
+
+
+def replace_proc(script: g.Gcx, proc_id: int, new: bytes) -> None:
+    script.table = [(pid, len(script.procs) if pid == proc_id else off) for pid, off in script.table]
+    script.procs += new
+
+
+def only_if(script: g.Gcx, proc_id: int, condition: bytes, what: str) -> list[str]:
+    """Wrap a whole proc in `.if(condition)`."""
+    proc = script.proc_bytes(proc_id)
+    if proc[0] >> 4 != 8:
+        raise SystemExit(f"{what}: proc {proc_id:#x} is not a block")
+    new = g.block(g.if_(g.expr(condition), proc))
+    replace_proc(script, proc_id, new)
+    return [f"  {what} (proc {proc_id:#x}, {len(proc)} -> {len(new)} bytes)"]
+
+
+# Shell 1 Core 1F (w24a): a trap near the entrance (main, while story < 0x95) calls proc 0x7CF6F8,
+# which starts a codec call; its end (proc 0xE911EA) sets story 0x96. Skipped for good (owner,
+# 2026-12-24): the call needs a byte that nothing sets. The only other thing it set,
+# varbuf_0x1A5, is only read by w24a while story < 0x95.
+CORE_1F_CALL_PROC = 0x7CF6F8
+NEVER_SET = 0x2F5
+
+
+def skip_core_1f_call(script: g.Gcx) -> list[str]:
+    return only_if(script, CORE_1F_CALL_PROC, g.varbuf_byte(NEVER_SET) + g.value(0) + NE,
+                   "Shell 1 Core 1F: no codec call")
+
+
+def rebuild_proc(data: bytes, at: int, edit) -> bytes:
+    """Re-encode the element at `at` with every length recomputed, so an edit deep inside a
+    proc can change size. `edit(kind, payload)` sees each element on the way down and may
+    return replacement element bytes (None: keep going). Descends into blocks, an `.if`'s
+    arguments (condition, body), and command params that hold one block (trap 'e' procs,
+    elif/else); everything else is copied as it is. Unedited, it gives back the same bytes
+    (checked on all 250 procs of w24b)."""
+    kind = data[at] >> 4
+    start, end = _split(data, at)
+    payload = data[start:end]
+    replaced = edit(kind, payload)
+    if replaced is not None:
+        return replaced
+    if kind == 8 and payload and payload[-1] == 0:
+        out, i = b"", start
+        while i < end - 1:
+            nxt = i + g.element_length(data, i)
+            if nxt > end - 1:
+                return g.element(kind, payload)
+            out += rebuild_proc(data, i, edit)
+            i = nxt
+        return g.element(8, out + b"\x00")
+    if kind == 6:
+        i = start + 3
+        if data[i] & 0x80:
+            args_len, args_at = int.from_bytes(data[i:i + 2], "big") & 0x7FFF, i + 2
+        else:
+            args_len, args_at = data[i], i + 1
+        args_end = args_at + args_len
+        args = data[args_at:args_end]
+        if data[start:start + 3] == g.CMD_IF.to_bytes(3, "little"):
+            out, k = b"", args_at
+            while k < args_end:
+                nxt = k + g.element_length(data, k)
+                if nxt > args_end:
+                    out = None
+                    break
+                out += rebuild_proc(data, k, edit)
+                k = nxt
+            if out is not None:
+                args = out
+        params, k, ok = b"", args_end, data[end - 1] == 0
+        while ok and k < end - 1:
+            nxt = k + g.element_length(data, k)
+            if data[k] >> 4 != 5 or nxt > end - 1:
+                ok = False
+                break
+            p0, p_end = _split(data, k)
+            inner = p0 + 1
+            if inner < p_end and data[inner] >> 4 == 8 and inner + g.element_length(data, inner) == p_end:
+                params += g.element(5, data[p0:p0 + 1] + rebuild_proc(data, inner, edit))
+            else:
+                params += data[k:nxt]
+            k = nxt
+        if not ok:
+            params = data[args_end:end - 1]
+        return g.element(6, data[start:start + 3] + arg_length(len(args)) + args + params + b"\x00")
+    return g.element(kind, payload)
+
+
+# Shell 1 Core B1 (w24b) on an early visit (story below 0x94). Below 0x97, B1 is staged for the
+# retina scanner scene: proc 0xF0C7AC spawns the guard who walks to the scanner, a fixed camera
+# by the elevator and the scene's two traps, and several procs pick the "before the scene"
+# setup. Vanilla only ever shows that for a moment (the scene fires on arrival and restarts the
+# area at 0x98). Holding only the scene left the guard frozen, the camera stuck and the game
+# crashing or softlocking (owner's tests, 2026-12-24). So below 0x94, B1 loads the way it is
+# after the scene; from 0x94 on (the normal arrival) everything is vanilla.
+#
+# The hostage room door (proc 0x55D05A, run once a guard's eye is scanned): story < 0x99 sets
+# 0x99 and plays the entrance scene (d036p03, then 0x9A), else it goes straight into w24c, as on
+# any later visit. Below 0x94 it now takes that second path, so the room can be explored without
+# the story moving. Finding Ames there (w24c proc 0xA02E1A -> 0x9CC592, 0x9B) is vanilla and is
+# what moves the story on, from any point (owner, 2026-12-24).
+B1_BEFORE_SCENE = STORY + bytes.fromhex("0297ad")                            # story < 0x97
+B1_BEFORE_SCENE_AND = B1_BEFORE_SCENE + bytes.fromhex("160000980624f69fac" "b5")   # ... && varbuf_0x98 != 0x9FF624
+B1_AFTER_SCENE = STORY + bytes.fromhex("0298b0")                             # story >= 0x98
+B1_EARLY = STORY + small_value(SHELL1_CORE_STORY) + g.LT                     # story < 0x94
+B1_ON_TIME = STORY + small_value(SHELL1_CORE_STORY) + GE                     # story >= 0x94
+B1_BEFORE_ROOM = STORY + bytes.fromhex("0299ad")                             # story < 0x99
+B1_EARLY_EDITS = {
+    # proc: [(old condition, new condition, how many), ...]
+    0x1174C7: [(B1_BEFORE_SCENE_AND, B1_BEFORE_SCENE + B1_ON_TIME + g.AND + B1_BEFORE_SCENE_AND[7:], 1),
+               (B1_AFTER_SCENE, B1_AFTER_SCENE + B1_EARLY + g.OR, 1)],        # guard commander; alert/sneak modes
+    0xE4AB2A: [(B1_BEFORE_SCENE_AND, B1_BEFORE_SCENE + B1_ON_TIME + g.AND + B1_BEFORE_SCENE_AND[7:], 1)],
+    0xF0C7AC: [(B1_BEFORE_SCENE_AND, B1_BEFORE_SCENE + B1_ON_TIME + g.AND + B1_BEFORE_SCENE_AND[7:], 1)],  # scene staging
+    0xC4BDFE: [(B1_BEFORE_SCENE, B1_BEFORE_SCENE + B1_ON_TIME + g.AND, 1)],
+    0x5AE092: [(B1_BEFORE_SCENE, B1_BEFORE_SCENE + B1_ON_TIME + g.AND, 1)],   # music
+    0x55D05A: [(B1_BEFORE_ROOM, B1_BEFORE_ROOM + B1_ON_TIME + g.AND, 1)],     # hostage room door
+}
+
+
+def change_conditions(script: g.Gcx, edits: dict[int, list[tuple[bytes, bytes, int]]], what: str) -> list[str]:
+    """Replace whole conditions in procs: {proc: [(old, new, how many are expected), ...]}."""
+    notes = []
+    for proc_id, changes in edits.items():
+        proc = script.proc_bytes(proc_id)
+        if rebuild_proc(proc, 0, lambda kind, payload: None) != proc:
+            raise SystemExit(f"{what}: proc {proc_id:#x} doesn't round-trip")
+        hits = [0] * len(changes)
+
+        def edit(kind, payload):
+            for n, (old, new, _) in enumerate(changes):
+                if kind == 3 and payload == old + g.END:
+                    hits[n] += 1
+                    return g.expr(new)
+            return None
+
+        rebuilt = rebuild_proc(proc, 0, edit)
+        if hits != [count for _, _, count in changes]:
+            raise SystemExit(f"{what}: proc {proc_id:#x}: conditions found {hits}, "
+                             f"expected {[count for _, _, count in changes]}")
+        replace_proc(script, proc_id, rebuilt)
+        notes.append(f"  {what}: proc {proc_id:#x} rebuilt ({len(proc)} -> {len(rebuilt)} bytes)")
+    return notes
+
+
+# The scene itself: two traps by the hostage room door call proc 0xEA87B2 (story < 0x97 -> 0x97,
+# plays it; its end, proc 0xEB8207, sets 0x98 and restarts the area).
+B1_SCENE_PROC = 0xEA87B2
+
+
+def b1_early_visit(script: g.Gcx) -> list[str]:
+    return (only_if(script, B1_SCENE_PROC, B1_ON_TIME, "B1 early visit: scanner scene only at its story point")
+            + change_conditions(script, B1_EARLY_EDITS, "B1 early visit"))
+
+
+# Shell 1-2 Connecting Bridge (w25a), the Harrier's bridge, on an early visit. Arriving below
+# story 0xB5 starts a codec call (proc 0x56FCE7, from the arrival proc 0xF5335C or two zones on
+# the bridge); its end (proc 0xD6B249) sets 0xB6 and restarts the area, and 0xB6 is also how the
+# script knows the call has played. So just walking in and out jumped the story past everything
+# in Shell 1 (owner's test 2026-12-25: 0x5C -> 0xB6). Below 0xB4 (0xB4 = after Ames, the normal
+# arrival) the end of the call now only sets the byte BRIDGE_CALL_PLAYED, and the "call not
+# played yet" checks look at that byte too: the call still plays, once per save, and the area then
+# loads as after it.
+# Destroying the last control box (proc 0x37FCE6) set 0xB9 from any story value. Below 0xB4 it no
+# longer does (owner's idea, 2026-12-25). Nothing later needs 0xB9: the destroyed boxes are kept
+# in varbuf_0x1A8, so on a return visit the "all destroyed" callback runs again and arms the
+# fight zone (varbuf_0x893). Walking into that zone (trap 0x8BC637, proc 0x46E296 -> 0xC5B0A4,
+# vanilla) sets 0xBC and loads the fight: that is what moves the story on.
+# The Colonel's "the control boxes aren't destroyed yet" call (a trap in main) went by story <
+# 0xB9, so it played with every box gone (owner's test, 2026-12-25). The last box now also sets
+# the byte BRIDGE_BOXES_DONE, and the call needs it to be 0.
+BRIDGE_CALL_PLAYED = 0x2F4
+BRIDGE_BOXES_DONE = 0x2F3
+BRIDGE_ARRIVAL_STORY = 0xB4
+BRIDGE_CALL_END_PROC = 0xD6B249
+BRIDGE_BOXES_DONE_PROC = 0x37FCE6
+BRIDGE_NO_CALL_YET = STORY + bytes.fromhex("02b5ad")                         # story < 0xB5
+BRIDGE_SET_STORY = STORY + bytes.fromhex("02b6b6")                           # story = 0xB6
+BRIDGE_SET_BOXES_DONE = STORY + bytes.fromhex("02b9b6")                      # story = 0xB9
+BRIDGE_ON_TIME = STORY + small_value(BRIDGE_ARRIVAL_STORY) + GE              # story >= 0xB4
+BRIDGE_NO_CALL_YET_NEW = (BRIDGE_NO_CALL_YET + BRIDGE_ON_TIME + g.varbuf_byte(BRIDGE_CALL_PLAYED)
+                          + g.value(0) + g.EQ + g.OR + g.AND)
+# main: story < 0xB9 && varbuf_0x1091 == 0 && proc 0xB35BC1()
+BRIDGE_BOXES_CALL = STORY + bytes.fromhex("02b9ad" "c114041091a2b5" "8674c15bb30000" "b5")
+BRIDGE_EARLY_EDITS = {
+    0xD61F76: [(BRIDGE_NO_CALL_YET, BRIDGE_NO_CALL_YET_NEW, 1)],              # how the area starts
+    0xF5335C: [(BRIDGE_NO_CALL_YET, BRIDGE_NO_CALL_YET_NEW, 1)],              # end of the arrival shot
+    0x624537: [(BRIDGE_NO_CALL_YET, BRIDGE_NO_CALL_YET_NEW, 2)],              # the two zones
+}
+
+
+def bridge_early_visit(script: g.Gcx, used_flags: set[int]) -> list[str]:
+    what = "Harrier bridge early visit"
+    for byte in (BRIDGE_CALL_PLAYED, BRIDGE_BOXES_DONE):
+        if byte not in SCRIPT_BYTES or byte in used_flags or byte == NEVER_SET:
+            raise SystemExit(f"{what}: varbuf {byte:#x} is not free")
+    notes = change_conditions(script, BRIDGE_EARLY_EDITS, what)
+    proc = script.proc_bytes(BRIDGE_CALL_END_PROC)
+    old = g.expr(BRIDGE_SET_STORY)
+    if proc.count(old) != 1:
+        raise SystemExit(f"{what}: proc {BRIDGE_CALL_END_PROC:#x}: story write not as expected")
+    start, end = _split(proc, 0)
+    at = proc.index(old)
+    played = g.expr(g.varbuf_byte(BRIDGE_CALL_PLAYED), g.value(1), g.ASSIGN)
+    new = g.element(8, proc[start:at] + played + g.if_(g.expr(BRIDGE_ON_TIME), g.block(old))
+                    + proc[at + len(old):end])
+    replace_proc(script, BRIDGE_CALL_END_PROC, new)
+    notes.append(f"  {what}: the codec call sets story 0xB6 only from {BRIDGE_ARRIVAL_STORY:#x} "
+                 f"(proc {BRIDGE_CALL_END_PROC:#x}, {len(proc)} -> {len(new)} bytes)")
+
+    proc = script.proc_bytes(BRIDGE_BOXES_DONE_PROC)
+    writes = 0
+
+    def only_on_time(kind, payload):
+        nonlocal writes
+        if kind == 3 and payload == BRIDGE_SET_BOXES_DONE + g.END:
+            writes += 1
+            return g.if_(g.expr(BRIDGE_ON_TIME), g.block(g.element(3, payload)))
+        return None
+
+    if rebuild_proc(proc, 0, lambda kind, payload: None) != proc:
+        raise SystemExit(f"{what}: proc {BRIDGE_BOXES_DONE_PROC:#x} doesn't round-trip")
+    new = rebuild_proc(proc, 0, only_on_time)
+    if writes != 1:
+        raise SystemExit(f"{what}: proc {BRIDGE_BOXES_DONE_PROC:#x}: {writes} story writes, expected 1")
+    start, end = _split(new, 0)
+    new = g.element(8, g.expr(g.varbuf_byte(BRIDGE_BOXES_DONE), g.value(1), g.ASSIGN) + new[start:end])
+    replace_proc(script, BRIDGE_BOXES_DONE_PROC, new)
+    notes.append(f"  {what}: the last control box sets story 0xB9 only from {BRIDGE_ARRIVAL_STORY:#x} "
+                 f"(proc {BRIDGE_BOXES_DONE_PROC:#x}, {len(proc)} -> {len(new)} bytes)")
+
+    main = bytes(script.main)
+    if main[0] >> 4 != 8 or rebuild_proc(main, 0, lambda kind, payload: None) != main:
+        raise SystemExit(f"{what}: main doesn't round-trip")
+    calls = 0
+
+    def boxes_left(kind, payload):
+        nonlocal calls
+        if kind == 3 and payload == BRIDGE_BOXES_CALL + g.END:
+            calls += 1
+            return g.expr(BRIDGE_BOXES_CALL + g.varbuf_byte(BRIDGE_BOXES_DONE) + g.value(0) + g.EQ + g.AND)
+        return None
+
+    new = rebuild_proc(main, 0, boxes_left)
+    if calls != 1:
+        raise SystemExit(f"{what}: main: found the control box call {calls} times, expected 1")
+    script.main = bytearray(new)
+    notes.append(f"  {what}: no control box call once they're all destroyed (main, {len(main)} -> {len(new)} bytes)")
+    return notes
+
+
+# Strut C before Stillman (owner, 2026-12-25; early cards let you reach both).
+#   - w16a is the version used before him (story < 0x5C). Its pantry isn't modelled, and the way
+#     in is a Level 1 door (0x9FF4F5) vanilla never lets you open that early. It gets the card
+#     level the game's own never-opening doors use. w16b, the version after him, is unchanged.
+#   - From Strut D (entry 0x73E224) the game always loads w16b, and below story 0x48 both versions
+#     have an invisible wall by the dining room, with the zone that starts his scene on the other
+#     side. So when the walk in from Strut D ends (proc 0xEB6593) before he has been met (story <
+#     0x3F), his scene starts instead of giving control back: proc 0x4FC970, the one the zone
+#     ends in, which sets 0x3F and loads d014p01. The handgun rule is the zone's.
+STRUT_C_PANTRY_DOOR = 0x9FF4F5
+DOOR_ACTOR = 0x55B942
+DOOR_LEVEL_1 = g.param("c", g.value(1))
+DOOR_NEVER_OPENS = g.param("c", g.value(0x270F))
+STRUT_C_DOORS_PROC = 0x88F0FE
+STRUT_C_WALKED_IN_PROC = 0xEB6593
+STILLMAN_SCENE_PROC = 0x4FC970
+CLEAR_ALERT_PROC = 0x20644B
+ENTRY = b"\x16\x00\x00\x98"          # varbuf_0x98: which way the area was entered
+FROM_STRUT_D = g.value(0x73E224)
+STILLMAN_STORY = small_value(0x3F)
+RAIDEN_EQUIPPED = g.linkvar_scalar(0x104)
+
+
+def lock_strut_c_pantry(script: g.Gcx) -> list[str]:
+    what = "Strut C pantry door"
+    proc = script.proc_bytes(STRUT_C_DOORS_PROC)
+    if rebuild_proc(proc, 0, lambda kind, payload: None) != proc:
+        raise SystemExit(f"{what}: proc {STRUT_C_DOORS_PROC:#x} doesn't round-trip")
+    ids = g.value(DOOR_ACTOR) + g.value(STRUT_C_PANTRY_DOOR)
+    doors = 0
+
+    def lock(kind, payload):
+        nonlocal doors
+        if (kind != 6 or payload[:3] != g.CMD_CHARA.to_bytes(3, "little")
+                or payload[4:4 + len(ids)] != ids):
+            return None
+        if payload.count(DOOR_LEVEL_1) != 1:
+            raise SystemExit(f"{what}: card level not as expected")
+        doors += 1
+        return g.element(6, payload.replace(DOOR_LEVEL_1, DOOR_NEVER_OPENS))
+
+    new = rebuild_proc(proc, 0, lock)
+    if doors != 1:
+        raise SystemExit(f"{what}: found {doors} doors, expected 1")
+    replace_proc(script, STRUT_C_DOORS_PROC, new)
+    return [f"  {what}: locked until after Stillman (proc {STRUT_C_DOORS_PROC:#x}, {len(proc)} -> {len(new)} bytes)"]
+
+
+def stillman_from_strut_d(script: g.Gcx) -> list[str]:
+    what = "Stillman from Strut D"
+    proc = script.proc_bytes(STRUT_C_WALKED_IN_PROC)
+    if rebuild_proc(proc, 0, lambda kind, payload: None) != proc:
+        raise SystemExit(f"{what}: proc {STRUT_C_WALKED_IN_PROC:#x} doesn't round-trip")
+    early = ENTRY + FROM_STRUT_D + g.EQ + STORY + STILLMAN_STORY + g.LT + g.AND
+    normal = ENTRY + FROM_STRUT_D + NE + STORY + STILLMAN_STORY + GE + g.OR
+    handgun = g.if_(g.expr(RAIDEN_EQUIPPED, g.value(1), NE, RAIDEN_EQUIPPED, g.value(3), NE, g.AND),
+                    g.block(g.expr(RAIDEN_EQUIPPED, g.value(3), g.ASSIGN)))
+    blocks = 0
+
+    def branch(kind, payload):
+        nonlocal blocks
+        if kind != 8 or g.element(8, payload) == proc:      # the proc itself: keep going down
+            return None
+        blocks += 1
+        if blocks > 1:
+            return None
+        # "normal" first: the scene changes the story, which the check reads.
+        return g.block(g.if_(g.expr(normal), g.element(8, payload)),
+                       g.if_(g.expr(early), g.block(g.call(CLEAR_ALERT_PROC), handgun,
+                                                    g.call(STILLMAN_SCENE_PROC))))
+
+    new = rebuild_proc(proc, 0, branch)
+    if blocks != 1:
+        raise SystemExit(f"{what}: proc {STRUT_C_WALKED_IN_PROC:#x} has {blocks} inner blocks, expected 1")
+    replace_proc(script, STRUT_C_WALKED_IN_PROC, new)
+    return [f"  {what}: his scene starts after the walk in, below story 0x3F "
+            f"(proc {STRUT_C_WALKED_IN_PROC:#x}, {len(proc)} -> {len(new)} bytes)"]
+
+
 # ---------------------------------------------------------------- Solidus: keep the HF Blade
 
 # w61a proc 0x1D85B7 sets up the Solidus fight: it saves a few items, clears the whole
@@ -981,6 +1334,17 @@ def patch_stage(raw: bytes, stage: str, rows: list[dict],
             notes.append(f"  {name} -> flag {flag:#05x} at the start of proc {proc_id:#x} ({size} bytes)")
     if stage == "w25d":
         notes += gate_kl_scene(script)
+    if stage == "w16a":
+        notes += lock_strut_c_pantry(script)
+    if stage == "w16b":
+        notes += stillman_from_strut_d(script)
+    if stage == "w24a":
+        notes += skip_core_1f_call(script)
+    if stage == "w24b":
+        notes += b1_early_visit(script)
+    if stage == "w25a":
+        notes += bridge_early_visit(script, {r["flag"] for rows_ in load_rows().values() for r in rows_}
+                                    | set((reward_flags or load_reward_flags()).values()))
     if stage == "n_title":
         notes += add_shortcut_starts(script)
     if stage == "w61a":

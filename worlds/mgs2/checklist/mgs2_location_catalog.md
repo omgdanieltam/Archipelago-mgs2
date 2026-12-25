@@ -37,7 +37,7 @@ to get them (see the game info page).
 | ☐ | Left side platform |  |
 | ☐ | Right side platform |  |
 | ☐ | Crow's Nest |  |
-| ☐ | Olga Reward | given by a character in a scene: sends the check (missable after a sequence skip) |
+| ☐ | Olga Reward | given by Olga after the fight: sends the check (missed if you already have the USP and go straight to the holds) |
 | ☐ | Olga Defeated (Reward) | boss reward: sent with Olga's USP, after the fight |
 
 ### Deck A Crew Quarters (`w01a`) — 2
@@ -173,7 +173,7 @@ to get them (see the game info page).
 | ☐ | Node |  |
 | ☐ | Locker 1 |  |
 | ☐ | Locker 2 |  |
-| ☐ | Pliskin Item Grant | given by a character in a scene: sends the check (missable after a sequence skip) |
+| ☐ | Pliskin Item Grant **MISSABLE** | given in Pliskin's scene: gone if you meet Stillman first (entering Strut B from Strut C) |
 
 ### BC Connecting Bridge (`w15a`) — 1
 

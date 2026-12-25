@@ -388,6 +388,13 @@ plant_one_off: dict[str, MGS2LocationData] = {
             spawn="Level5DoorRoom",
             address=BASE_ID + Regions.PLANT_BASE_ID + 0x05D
         ),
+    "Strut C Dining Hall - Pantry room":
+        MGS2LocationData(
+            region=Regions.PLANT,
+            stage="w16a",
+            spawn="PantryRoom",
+            address=BASE_ID + Regions.PLANT_BASE_ID + 0x04A
+        ),
     "Shell 1-2 Connecting Bridge - Harrier Defeated (Reward)":
         MGS2LocationData(
             region=Regions.PLANT,
@@ -918,14 +925,7 @@ plant_card_1: dict[str, MGS2LocationData] = {
             stage="w22a",
             spawn="LockerNearNode3",
             address=BASE_ID + Regions.PLANT_BASE_ID + 0x020
-        ),
-    "Strut C Dining Hall - Pantry room":
-        MGS2LocationData(
-            region=Regions.PLANT,
-            stage="w16a",
-            spawn="PantryRoom",
-            address=BASE_ID + Regions.PLANT_BASE_ID + 0x04A
-        ),
+        )
 }
 
 plant_fortune: dict[str, MGS2LocationData] = {

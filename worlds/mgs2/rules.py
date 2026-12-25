@@ -80,6 +80,7 @@ def set_plant_location_rules(world: MGS2World) -> None:
 
     # One-off locations
     world.set_rule(world.get_location("Strut E Parcel Room - Level 5 door room"), dg_camera)
+    world.set_rule(world.get_location("Strut C Dining Hall - Pantry room"), bomb_defusal)
     world.set_rule(world.get_location("Shell 1-2 Connecting Bridge - Start of fight drop"), Has(Events.ACCESS_HARRIER))
     world.set_rule(world.get_location("Shell 1-2 Connecting Bridge - Harrier Defeated (Reward)"), Has(Events.FIGHT_HARRIER))
     world.set_rule(world.get_location("Shell 1-2 Connecting Bridge - Behind fire"), post_harrier_fire)

@@ -180,7 +180,10 @@ CMD_CHARA = 0x6592A7
 
 
 def command(cmd: int, args: bytes, *params: bytes) -> bytes:
-    return element(6, cmd.to_bytes(3, "little") + bytes([len(args)]) + args + b"".join(params) + b"\x00")
+    # Argument length: 1 byte below 0x80, else 2 bytes big-endian with the top bit set.
+    n = len(args)
+    size = bytes([n]) if n < 0x80 else (0x8000 | n).to_bytes(2, "big")
+    return element(6, cmd.to_bytes(3, "little") + size + args + b"".join(params) + b"\x00")
 
 
 def if_(condition: bytes, body: bytes) -> bytes:

@@ -149,6 +149,12 @@ connect while that screen is open, go back and open it again.
   disconnected. Items from other players arrive while connected.
 - **Ammo before the gun:** if you receive ammo for a weapon you don't have yet, the client holds on
   to it. When you get the weapon, you're given all the ammo collected for it so far.
+- **B.D.U. at the start of the Plant:** don't equip it on the dock, before you ride the elevator up:
+  the game crashes. Any time after that is fine.
+- **Exploring early:** if your keycards let you into Shell 1 Core or onto the Shell 1-2 bridge early,
+  you can look around, take the pickups and leave. The story only skips ahead when you find Ames
+  with the D. Mic, or walk across the bridge once every control box is destroyed. The game info
+  page has the details.
 - **Restarting a chapter:** sequence skips are allowed, and a seed may even expect one (the logic
   checks items, not every story event). Skipped checks can't be gone back to in that playthrough,
   so you may sometimes need to start a chapter over to reach them; the game info page lists the

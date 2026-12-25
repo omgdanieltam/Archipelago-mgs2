@@ -98,23 +98,40 @@ You can't leave Arsenal Gear once you're in, so check your missing items before 
 
 Yes to both. Sequence skips are allowed, and the logic doesn't stop a seed from expecting one.
 The logic only checks for items (keycards, weapons, equipment), not for every story event in
-between. For example, it can expect you to reach Shell 1 Core, Harrier or even Arsenal Gear
+between. For example, it can expect you to reach Ames, the Harrier or even Arsenal Gear
 before fighting Fortune and Fatman.
+
+### What triggers a skip in Shell 1?
+
+**Exploring doesn't.** If your keycards let you in early, you can look around Shell 1, pick things up
+and leave again, and the story stays where it was. It only skips ahead when you do one of these:
+
+| What you do | The story skips to | Checks you miss if you haven't done them yet |
+|---|---|---|
+| Walk up to the dining room in Strut C, or enter Strut C from Strut D | Stillman | Pliskin's gift (it only ever holds filler) |
+| Find **Ames** in the hostage room with the D. Mic | Ames | Stillman's gifts, the Sensor A / Sensor B spots, the Fortune and Fatman rewards, and the B.D.U., Phone and keycard given after Fatman |
+| Destroy **every** control box on the Shell 1-2 bridge, then **walk across** | the Harrier fight | all of the above, and Ames's rewards |
+
+So these are safe to do early:
+- **Shell 1 Core:** explore every floor, scan a guard's eye to open the hostage room, and take the
+  pickups inside. Just don't use the D. Mic on Ames yet.
+- **The Shell 1-2 bridge:** walk in, destroy the control boxes and leave again. Just don't walk across
+  once they're all destroyed.
+
+In Strut C, the pantry's Level 1 door stays locked until you've met Stillman.
+
+### What if I skipped something?
 
 The game itself doesn't let you go back to an earlier part of the story. Checks you skipped stay
 unchecked in that playthrough, and the only way to get them is to **start a new game of that
 chapter** and play to them. That's safe: a new game gets back every item the chapter has
 received (see below), so only the missed checks are left.
 
-Checks a skip can make you miss:
-- Olga's USP
-- Pliskin's SOCOM
-- Stillman's bomb disposal gifts and the Sensor A / Sensor B spots
-- the Shell 1 Core hostage room
-- the Fortune and Fatman rewards
-- the B.D.U., Phone and keycard given after Fatman
-- Ames's rewards
-- the President's M.O. Disc, keycard and reward
+There are two skips outside Shell 1 as well:
+- **Tanker:** if you already have the USP, you can head straight for the holds without fighting Olga.
+  That skips Olga's USP and the reward for beating her.
+- **Shell 2:** with a Level 4 card, you can go on to Vamp before meeting the President. That skips the
+  President's M.O. Disc, keycard and reward.
 
 The story won't move on to the Fortune and Fatman fights without Sensor B, even with the Coolant.
 If a seed puts Sensor B late (for example in Arsenal Gear), start a new Plant game once you have
@@ -130,8 +147,6 @@ it, and play to those fights.
   **Shell 2: Start** shortcut gets you close).
 - **The KL bridge works the same way:** **KL Connecting Bridge** is the first trip and **KL Connecting
   Bridge with Emma** is the second, each with its own checks.
-- **Shell 1 Core after a sequence skip:** if you skip into Shell 1 Core, leave the area and come
-  back in before using the B.D.U., or it won't work properly.
 - **Stinger refill in Arsenal Gear:** when the game gives your gear back for the RAY fight, it
   fills your Stinger ammo to its maximum. That's the game's own refill, kept on purpose.
 
@@ -253,6 +268,8 @@ replaying the whole Plant.
 
 ## Known limitations
 
+- **Don't equip the B.D.U. at the very start of the Plant: the game crashes.** This only happens on the
+  dock, before you ride the elevator up. Any time after that is fine.
 - Only **Normal** difficulty is supported (the logic assumes it).
 - Only the **PC Master Collection** release (Steam, Windows).
 - You may sometimes need to restart a chapter, for example after a sequence skip in the story or

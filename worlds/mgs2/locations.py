@@ -70,6 +70,7 @@ def create_regular_locations(world: MGS2World) -> None:
 
     # Excluded locations (all in the Plant)
     EXCLUDED_LOCATIONS = [
+        "Strut B Transformer Room - Pliskin Item Grant",
         "Strut A SeaDock (Bomb Defusal) - Left side",
         "Strut A SeaDock (Bomb Defusal) - Right side",
         "Strut A SeaDock (Bomb Defusal) - Middle",

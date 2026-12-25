@@ -1681,7 +1681,11 @@ async def game_loop(ctx: MGS2Context) -> None:
             if not from_gameplay:
                 loaded_save, caught_up = True, 0        # from the title screen (or the client just started)
                 ctx.warned -= {"other-seed", "vanilla-save"}   # say it again for each save loaded
-            detail(f"[stage {frame.stage}] story {frame.story}")
+            # The Tanker and the Plant keep separate story counters: show the one this save uses.
+            if PLANT in (frame.chapter, frame.save_chapter):
+                detail(f"[stage {frame.stage}] plant story {frame.plant_story:#x}")
+            else:
+                detail(f"[stage {frame.stage}] story {frame.story}")
             last_stage, stable_since = frame.stage, now
         gameplay = frame.chapter is not None
         stable = gameplay and now - stable_since >= STABLE_SECONDS
