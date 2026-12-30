@@ -4,7 +4,7 @@ from typing import Any
 # Imports of base Archipelago modules must be absolute.
 from worlds.AutoWorld import World
 
-from .Config import Config
+from .Config import Config, Items
 
 # Imports of your world's files must be relative.
 from . import items, locations, regions, rules, web_world
@@ -36,6 +36,15 @@ class MGS2World(World):
     @property
     def has_plant(self) -> bool:
         return self.options.chapters.value != mgs2_options.Chapters.option_tanker
+
+    def generate_early(self) -> None:
+        # One Progressive Card is always placed among the locations reachable before
+        # collecting anything (the 33 Tanker start checks and 37 Plant opening checks),
+        # so the game opens with a real choice instead of one long walk to a card door.
+        # Fill locks it there (Fill.distribute_early_items); the other 4 stay random.
+        # Tanker-only seeds have no cards in the pool, so they're skipped.
+        if self.has_plant:
+            self.multiworld.local_early_items[self.player][Items.CARD] = 1
 
     def create_regions(self) -> None:
         regions.create_and_connect_regions(self)
